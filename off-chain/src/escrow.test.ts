@@ -30,24 +30,44 @@ describe("ThinkConnect B2B Milestone Escrow off-chain", () => {
     expect(h1).not.toBe(h3);
   });
 
-  it("encodes EscrowDatum with 8 Plutus constructor fields", () => {
-    const datum = buildEscrowDatum({
+  it("encodes multi-asset EscrowDatum (ADA & Stablecoin USDM) with 10 fields", () => {
+    const adaDatum = buildEscrowDatum({
       buyerPkh: "11".repeat(28),
       sellerPkh: "22".repeat(28),
       arbiterPkh: "33".repeat(28),
-      milestoneAmountLovelace: 50_000_000n,
+      assetPolicy: "",
+      assetNameHex: "",
+      milestoneAmount: 50_000_000n,
       milestonesRemaining: 2,
       deadlineMs: 1_797_000_000_000,
       invoiceRef: "INV-TC-2026-001",
       deliveryHashHex: computeDeliveryHash("secret-1"),
     });
-    expect(datum.alternative).toBe(0);
-    expect(datum.fields).toHaveLength(8);
+    expect(adaDatum.alternative).toBe(0);
+    expect(adaDatum.fields).toHaveLength(10);
+
+    const usdmDatum = buildEscrowDatum({
+      buyerPkh: "11".repeat(28),
+      sellerPkh: "22".repeat(28),
+      arbiterPkh: "33".repeat(28),
+      assetPolicy: "cc".repeat(28),
+      assetNameHex: "5553444d",
+      milestoneAmount: 1_000_000_000n,
+      milestonesRemaining: 3,
+      deadlineMs: 1_797_000_000_000,
+      invoiceRef: "INV-TC-USDM-001",
+      deliveryHashHex: computeDeliveryHash("secret-usdm"),
+    });
+    expect(usdmDatum.alternative).toBe(0);
+    expect(usdmDatum.fields).toHaveLength(10);
   });
 
-  it("integrates ContractsLibrary Linear Vesting module", () => {
+  it("composes 3 ContractsLibrary modules (linear_vesting, settings, fee_cap)", () => {
     const info = getContractsLibraryInfo(0);
     expect(info.vestingScriptAddress.startsWith("addr_test1")).toBe(true);
     expect(info.vestingScriptHash).toMatch(/^[0-9a-f]{56}$/);
+    expect(info.settingsScriptAddress.startsWith("addr_test1")).toBe(true);
+    expect(info.settingsScriptHash).toMatch(/^[0-9a-f]{56}$/);
+    expect(info.feeCapScriptHash).toMatch(/^[0-9a-f]{56}$/);
   });
 });

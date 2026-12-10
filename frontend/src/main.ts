@@ -1,13 +1,15 @@
 import { blake2b } from "@noble/hashes/blake2b";
 
 const ESCROW_PREPROD_ADDRESS =
-  "addr_test1wz8e36uerxadykmuuwslez2kzj3rrl70tyxa0mqms4qwjgg7p5unj";
+  "addr_test1wqlgwdqe5qzyy5uh3k6s5f7qcrj23ck437afhmkyx6lefgs5mu6gw";
 const ESCROW_SCRIPT_HASH =
-  "8f98eb9919bad25b7ce3a1fc895614a231ffcf590dd7ec1b8540e921";
+  "3e873419a0044253978db50a27c0c0e4a8e2d58fba9beec436bf94a2";
 const VESTING_PREPROD_ADDRESS =
   "addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq";
-const VESTING_SCRIPT_HASH =
-  "22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1";
+const SETTINGS_PREPROD_ADDRESS =
+  "addr_test1wzexk6sw4l4ufwjx42jr85wsn07fe845gqj0f2zmwnx08qc9fms54";
+const FEECAP_SCRIPT_HASH =
+  "cf6683e8be03f636831f487c33ca448abc8ce8528a2aea433d1692d5";
 
 type Cip30WalletApi = {
   getNetworkId(): Promise<number>;
@@ -37,7 +39,8 @@ function init(): void {
   el("escrowAddress").textContent = ESCROW_PREPROD_ADDRESS;
   el("escrowHash").textContent = ESCROW_SCRIPT_HASH;
   el("vestingAddress").textContent = VESTING_PREPROD_ADDRESS;
-  el("vestingHash").textContent = VESTING_SCRIPT_HASH;
+  el("settingsAddress").textContent = SETTINGS_PREPROD_ADDRESS;
+  el("feeCapHash").textContent = FEECAP_SCRIPT_HASH;
 
   const secretInput = el<HTMLInputElement>("secretInput");
   const hashOutput = el("hashOutput");

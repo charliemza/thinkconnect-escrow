@@ -3,7 +3,7 @@ use aiken/crypto.{VerificationKeyHash, blake2b_256}
 use aiken/interval
 use aiken/primitive/bytearray
 use cardano/address.{Credential, from_verification_key}
-use cardano/assets.{lovelace_of}
+use cardano/assets.{PolicyId, ada_asset_name, ada_policy_id, lovelace_of, quantity_of}
 use cardano/transaction.{
   InlineDatum, Input, NoDatum, Output, OutputReference, Transaction,
   find_input, placeholder,
@@ -11,10 +11,14 @@ use cardano/transaction.{
 use helpers.{mock_output_reference}
 
 /// Datum stored at the B2B Milestone Escrow script address.
+/// Supports both ADA (`asset_policy = #""`, `asset_name = #""`) and
+/// Cardano native stablecoins (e.g. USDM, DJED, USDA).
 pub type EscrowDatum {
   buyer: VerificationKeyHash,
   seller: VerificationKeyHash,
   arbiter: VerificationKeyHash,
+  asset_policy: PolicyId,
+  asset_name: ByteArray,
   milestone_amount: Int,
   milestones_remaining: Int,
   deadline: Int,
@@ -25,19 +29,29 @@ pub type EscrowDatum {
 
 /// Actions supported by the B2B Milestone Escrow validator.
 pub type EscrowAction {
-  /// Approve and release one milestone (`milestone_amount` lovelace) to `seller`,
-  /// requiring both an authorized Ed25519 signature and the valid `preimage`
-  /// whose `blake2b_256` digest matches `datum.delivery_hash`.
+  /// Approve and release one milestone (`milestone_amount` of the configured asset)
+  /// to `seller`, requiring both an authorized Ed25519 signature and the valid
+  /// `preimage` whose `blake2b_256` digest matches `datum.delivery_hash`.
   ReleaseMilestone { preimage: ByteArray }
   /// Reclaim remaining locked funds by `buyer` after `deadline`.
   RefundExpired
-  /// Arbiter-mediated resolution splitting locked funds by `buyer_bps` (0..10000).
+  /// Arbiter-mediated resolution splitting locked asset by `buyer_bps` (0..10000).
   DisputeResolve { buyer_bps: Int }
 }
 
-fn lovelace_paid_to(
+fn asset_quantity(val, policy: PolicyId, name: ByteArray) -> Int {
+  if policy == ada_policy_id && name == ada_asset_name {
+    lovelace_of(val)
+  } else {
+    quantity_of(val, policy, name)
+  }
+}
+
+fn asset_paid_to(
   outputs: List<Output>,
   pkh: VerificationKeyHash,
+  policy: PolicyId,
+  name: ByteArray,
 ) -> Int {
   let target = from_verification_key(pkh)
   list.foldl(
@@ -45,7 +59,7 @@ fn lovelace_paid_to(
     0,
     fn(out, acc) {
       if out.address == target {
-        acc + lovelace_of(out.value)
+        acc + asset_quantity(out.value, policy, name)
       } else {
         acc
       }
@@ -73,7 +87,12 @@ validator milestone_escrow {
     expect Some(datum) = datum_opt
     expect Some(own_input) = find_input(tx.inputs, own_ref)
     let own_cred = own_input.output.address.payment_credential
-    let locked_lovelace = lovelace_of(own_input.output.value)
+    let locked_qty =
+      asset_quantity(
+        own_input.output.value,
+        datum.asset_policy,
+        datum.asset_name,
+      )
 
     expect datum.milestone_amount > 0
     expect datum.milestones_remaining >= 1
@@ -88,7 +107,13 @@ validator milestone_escrow {
             datum.arbiter,
           )
         let hash_lock_ok = blake2b_256(preimage) == datum.delivery_hash
-        let paid_to_seller = lovelace_paid_to(tx.outputs, datum.seller)
+        let paid_to_seller =
+          asset_paid_to(
+            tx.outputs,
+            datum.seller,
+            datum.asset_policy,
+            datum.asset_name,
+          )
         let seller_paid = paid_to_seller >= datum.milestone_amount
 
         if datum.milestones_remaining == 1 {
@@ -104,7 +129,14 @@ validator milestone_escrow {
             }
           let min_remaining =
             ( datum.milestones_remaining - 1 ) * datum.milestone_amount
-          let enough_locked = lovelace_of(cont_out.value) >= min_remaining
+          let cont_qty =
+            asset_quantity(
+              cont_out.value,
+              datum.asset_policy,
+              datum.asset_name,
+            )
+          let enough_locked =
+            cont_qty >= min_remaining && lovelace_of(cont_out.value) >= 1_500_000
           authorized && hash_lock_ok && seller_paid && next_datum == expected_next && enough_locked
         }
       }
@@ -119,12 +151,22 @@ validator milestone_escrow {
       DisputeResolve { buyer_bps } -> {
         let signed_by_arbiter = list.has(tx.extra_signatories, datum.arbiter)
         let valid_bps = buyer_bps >= 0 && buyer_bps <= 10_000
-        let buyer_share = locked_lovelace * buyer_bps / 10_000
-        let seller_share = locked_lovelace - buyer_share
+        let buyer_share = locked_qty * buyer_bps / 10_000
+        let seller_share = locked_qty - buyer_share
         let buyer_ok =
-          buyer_share == 0 || lovelace_paid_to(tx.outputs, datum.buyer) >= buyer_share
+          buyer_share == 0 || asset_paid_to(
+            tx.outputs,
+            datum.buyer,
+            datum.asset_policy,
+            datum.asset_name,
+          ) >= buyer_share
         let seller_ok =
-          seller_share == 0 || lovelace_paid_to(tx.outputs, datum.seller) >= seller_share
+          seller_share == 0 || asset_paid_to(
+            tx.outputs,
+            datum.seller,
+            datum.asset_policy,
+            datum.asset_name,
+          ) >= seller_share
         signed_by_arbiter && valid_bps && buyer_ok && seller_ok
       }
     }
@@ -145,13 +187,19 @@ const arbiter_pkh = #"33333333333333333333333333333333333333333333333333333333"
 
 const script_hash = #"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
+const usdm_policy = #"cccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+
+const usdm_name = "USDM"
+
 const test_preimage = "thinkconnect-delivery-proof-001"
 
-fn make_datum(remaining: Int) -> EscrowDatum {
+fn make_ada_datum(remaining: Int) -> EscrowDatum {
   EscrowDatum {
     buyer: buyer_pkh,
     seller: seller_pkh,
     arbiter: arbiter_pkh,
+    asset_policy: ada_policy_id,
+    asset_name: ada_asset_name,
     milestone_amount: 50_000_000,
     milestones_remaining: remaining,
     deadline: 1_797_000_000_000,
@@ -160,37 +208,52 @@ fn make_datum(remaining: Int) -> EscrowDatum {
   }
 }
 
-fn script_input(ref: OutputReference, datum: EscrowDatum, lovelace: Int) -> Input {
+fn make_usdm_datum(remaining: Int) -> EscrowDatum {
+  EscrowDatum {
+    buyer: buyer_pkh,
+    seller: seller_pkh,
+    arbiter: arbiter_pkh,
+    asset_policy: usdm_policy,
+    asset_name: usdm_name,
+    milestone_amount: 1_000_000_000,
+    milestones_remaining: remaining,
+    deadline: 1_797_000_000_000,
+    invoice_ref: "INV-TC-USDM-001",
+    delivery_hash: blake2b_256(test_preimage),
+  }
+}
+
+fn script_input_val(ref: OutputReference, datum: EscrowDatum, val) -> Input {
   Input {
     output_reference: ref,
     output: Output {
       address: address.from_script(script_hash),
-      value: assets.from_lovelace(lovelace),
+      value: val,
       datum: InlineDatum(datum),
       reference_script: None,
     },
   }
 }
 
-fn pkh_output(pkh: VerificationKeyHash, lovelace: Int) -> Output {
+fn pkh_output_val(pkh: VerificationKeyHash, val) -> Output {
   Output {
     address: from_verification_key(pkh),
-    value: assets.from_lovelace(lovelace),
+    value: val,
     datum: NoDatum,
     reference_script: None,
   }
 }
 
-test success_release_partial_milestone() {
+test success_release_partial_milestone_ada() {
   let ref = mock_output_reference(0)
-  let d0 = make_datum(2)
-  let d1 = make_datum(1)
+  let d0 = make_ada_datum(2)
+  let d1 = make_ada_datum(1)
   let tx =
     Transaction {
       ..placeholder,
-      inputs: [script_input(ref, d0, 100_000_000)],
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
       outputs: [
-        pkh_output(seller_pkh, 50_000_000),
+        pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000)),
         Output {
           address: address.from_script(script_hash),
           value: assets.from_lovelace(50_000_000),
@@ -208,14 +271,56 @@ test success_release_partial_milestone() {
   )
 }
 
-test success_release_final_milestone() {
+test success_release_partial_milestone_stablecoin() {
   let ref = mock_output_reference(0)
-  let d0 = make_datum(1)
+  let d0 = make_usdm_datum(2)
+  let d1 = make_usdm_datum(1)
+  let locked_val =
+    assets.merge(
+      assets.from_lovelace(2_000_000),
+      assets.from_asset(usdm_policy, usdm_name, 2_000_000_000),
+    )
+  let paid_val =
+    assets.merge(
+      assets.from_lovelace(1_500_000),
+      assets.from_asset(usdm_policy, usdm_name, 1_000_000_000),
+    )
+  let cont_val =
+    assets.merge(
+      assets.from_lovelace(2_000_000),
+      assets.from_asset(usdm_policy, usdm_name, 1_000_000_000),
+    )
   let tx =
     Transaction {
       ..placeholder,
-      inputs: [script_input(ref, d0, 50_000_000)],
-      outputs: [pkh_output(seller_pkh, 50_000_000)],
+      inputs: [script_input_val(ref, d0, locked_val)],
+      outputs: [
+        pkh_output_val(seller_pkh, paid_val),
+        Output {
+          address: address.from_script(script_hash),
+          value: cont_val,
+          datum: InlineDatum(d1),
+          reference_script: None,
+        },
+      ],
+      extra_signatories: [buyer_pkh],
+    }
+  milestone_escrow.spend(
+    Some(d0),
+    ReleaseMilestone { preimage: test_preimage },
+    ref,
+    tx,
+  )
+}
+
+test success_release_final_milestone() {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(1)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(50_000_000))],
+      outputs: [pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000))],
       extra_signatories: [buyer_pkh],
     }
   milestone_escrow.spend(
@@ -228,12 +333,12 @@ test success_release_final_milestone() {
 
 test fail_release_unauthorized_seller_only() fail {
   let ref = mock_output_reference(0)
-  let d0 = make_datum(1)
+  let d0 = make_ada_datum(1)
   let tx =
     Transaction {
       ..placeholder,
-      inputs: [script_input(ref, d0, 50_000_000)],
-      outputs: [pkh_output(seller_pkh, 50_000_000)],
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(50_000_000))],
+      outputs: [pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000))],
       extra_signatories: [seller_pkh],
     }
   milestone_escrow.spend(
@@ -246,12 +351,12 @@ test fail_release_unauthorized_seller_only() fail {
 
 test fail_release_wrong_hash_preimage() fail {
   let ref = mock_output_reference(0)
-  let d0 = make_datum(1)
+  let d0 = make_ada_datum(1)
   let tx =
     Transaction {
       ..placeholder,
-      inputs: [script_input(ref, d0, 50_000_000)],
-      outputs: [pkh_output(seller_pkh, 50_000_000)],
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(50_000_000))],
+      outputs: [pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000))],
       extra_signatories: [buyer_pkh],
     }
   milestone_escrow.spend(
@@ -262,14 +367,69 @@ test fail_release_wrong_hash_preimage() fail {
   )
 }
 
-test success_refund_after_deadline() {
+test fail_continuing_datum_tampered() fail {
   let ref = mock_output_reference(0)
-  let d0 = make_datum(2)
+  let d0 = make_ada_datum(2)
+  let tampered_d1 =
+    EscrowDatum { ..make_ada_datum(1), seller: arbiter_pkh }
   let tx =
     Transaction {
       ..placeholder,
-      inputs: [script_input(ref, d0, 100_000_000)],
-      outputs: [pkh_output(buyer_pkh, 98_000_000)],
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [
+        pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000)),
+        Output {
+          address: address.from_script(script_hash),
+          value: assets.from_lovelace(50_000_000),
+          datum: InlineDatum(tampered_d1),
+          reference_script: None,
+        },
+      ],
+      extra_signatories: [buyer_pkh],
+    }
+  milestone_escrow.spend(
+    Some(d0),
+    ReleaseMilestone { preimage: test_preimage },
+    ref,
+    tx,
+  )
+}
+
+test fail_continuing_underfunded() fail {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(2)
+  let d1 = make_ada_datum(1)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [
+        pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000)),
+        Output {
+          address: address.from_script(script_hash),
+          value: assets.from_lovelace(10_000_000),
+          datum: InlineDatum(d1),
+          reference_script: None,
+        },
+      ],
+      extra_signatories: [buyer_pkh],
+    }
+  milestone_escrow.spend(
+    Some(d0),
+    ReleaseMilestone { preimage: test_preimage },
+    ref,
+    tx,
+  )
+}
+
+test success_refund_after_deadline() {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(2)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [pkh_output_val(buyer_pkh, assets.from_lovelace(98_000_000))],
       extra_signatories: [buyer_pkh],
       validity_range: interval.after(1_797_000_000_001),
     }
@@ -278,12 +438,12 @@ test success_refund_after_deadline() {
 
 test fail_refund_before_deadline() fail {
   let ref = mock_output_reference(0)
-  let d0 = make_datum(2)
+  let d0 = make_ada_datum(2)
   let tx =
     Transaction {
       ..placeholder,
-      inputs: [script_input(ref, d0, 100_000_000)],
-      outputs: [pkh_output(buyer_pkh, 98_000_000)],
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [pkh_output_val(buyer_pkh, assets.from_lovelace(98_000_000))],
       extra_signatories: [buyer_pkh],
       validity_range: interval.after(1_796_999_000_000),
     }
@@ -292,14 +452,14 @@ test fail_refund_before_deadline() fail {
 
 test success_dispute_resolve_arbiter_split() {
   let ref = mock_output_reference(0)
-  let d0 = make_datum(2)
+  let d0 = make_ada_datum(2)
   let tx =
     Transaction {
       ..placeholder,
-      inputs: [script_input(ref, d0, 100_000_000)],
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
       outputs: [
-        pkh_output(buyer_pkh, 40_000_000),
-        pkh_output(seller_pkh, 60_000_000),
+        pkh_output_val(buyer_pkh, assets.from_lovelace(40_000_000)),
+        pkh_output_val(seller_pkh, assets.from_lovelace(60_000_000)),
       ],
       extra_signatories: [arbiter_pkh],
     }
@@ -308,14 +468,14 @@ test success_dispute_resolve_arbiter_split() {
 
 test fail_dispute_resolve_without_arbiter() fail {
   let ref = mock_output_reference(0)
-  let d0 = make_datum(2)
+  let d0 = make_ada_datum(2)
   let tx =
     Transaction {
       ..placeholder,
-      inputs: [script_input(ref, d0, 100_000_000)],
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
       outputs: [
-        pkh_output(buyer_pkh, 40_000_000),
-        pkh_output(seller_pkh, 60_000_000),
+        pkh_output_val(buyer_pkh, assets.from_lovelace(40_000_000)),
+        pkh_output_val(seller_pkh, assets.from_lovelace(60_000_000)),
       ],
       extra_signatories: [buyer_pkh],
     }

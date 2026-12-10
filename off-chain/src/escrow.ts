@@ -22,7 +22,11 @@ import {
   validity,
 } from "@meshsdk/core";
 import {
+  feeCapScript,
   lockParts,
+  SETTINGS_TOKEN_NAME,
+  settingsScript,
+  settingsScriptAddress,
   vestingScript,
   vestingScriptAddress,
   type VestingDatum,
@@ -37,7 +41,11 @@ export type EscrowDatumInput = {
   buyerPkh: string;
   sellerPkh: string;
   arbiterPkh: string;
-  milestoneAmountLovelace: bigint;
+  /** Empty string for ADA, or 56-hex-char PolicyId for stablecoins (USDM/DJED/USDA). */
+  assetPolicy: string;
+  /** Empty string for ADA, or hex-encoded asset name. */
+  assetNameHex: string;
+  milestoneAmount: bigint;
   milestonesRemaining: number;
   deadlineMs: number;
   invoiceRef: string;
@@ -48,12 +56,18 @@ export type EscrowState = EscrowDatumInput & {
   txHash: string;
   outputIndex: number;
   lockedLovelace: bigint;
+  lockedAssetQty: bigint;
 };
 
 export type ContractsLibraryInfo = {
   vestingScriptAddress: string;
   vestingScriptHash: string;
+  settingsScriptAddress: string;
+  settingsScriptHash: string;
+  feeCapScriptHash: string;
 };
+
+const MIN_TOKEN_UTXO_LOVELACE = 2_000_000n;
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -103,12 +117,27 @@ export function buildEscrowDatum(input: EscrowDatumInput) {
     input.buyerPkh,
     input.sellerPkh,
     input.arbiterPkh,
-    input.milestoneAmountLovelace,
+    input.assetPolicy,
+    input.assetNameHex,
+    input.milestoneAmount,
     BigInt(input.milestonesRemaining),
     BigInt(input.deadlineMs),
     stringToHex(input.invoiceRef),
     input.deliveryHashHex,
   ]);
+}
+
+function assetValueMap(
+  assetPolicy: string,
+  assetNameHex: string,
+  qty: bigint,
+  minLovelace = MIN_TOKEN_UTXO_LOVELACE,
+): { lovelace: bigint } & Record<string, bigint> {
+  if (!assetPolicy && !assetNameHex) {
+    return { lovelace: qty };
+  }
+  const unit = `${assetPolicy}${assetNameHex}`;
+  return { lovelace: minLovelace, [unit]: qty };
 }
 
 export function parseEscrowUtxo(utxo: UTxO): EscrowState | null {
@@ -118,25 +147,35 @@ export function parseEscrowUtxo(utxo: UTxO): EscrowState | null {
       constructor?: number;
       fields?: Array<BuiltinByteString | Integer>;
     };
-    if (parsed.constructor !== 0 || !parsed.fields || parsed.fields.length < 8) {
+    if (parsed.constructor !== 0 || !parsed.fields || parsed.fields.length < 10) {
       return null;
     }
     const f = parsed.fields;
-    const invoiceHex = (f[6] as BuiltinByteString).bytes;
+    const assetPolicy = (f[3] as BuiltinByteString).bytes;
+    const assetNameHex = (f[4] as BuiltinByteString).bytes;
+    const invoiceHex = (f[8] as BuiltinByteString).bytes;
     const invoiceRef = Buffer.from(invoiceHex, "hex").toString("utf8");
     const lovelaceAsset = utxo.output.amount.find((a) => a.unit === "lovelace");
+    const lockedLovelace = BigInt(lovelaceAsset?.quantity ?? "0");
+    const unit = assetPolicy ? `${assetPolicy}${assetNameHex}` : "lovelace";
+    const targetAsset = utxo.output.amount.find((a) => a.unit === unit);
+    const lockedAssetQty = BigInt(targetAsset?.quantity ?? "0");
+
     return {
       buyerPkh: (f[0] as BuiltinByteString).bytes,
       sellerPkh: (f[1] as BuiltinByteString).bytes,
       arbiterPkh: (f[2] as BuiltinByteString).bytes,
-      milestoneAmountLovelace: BigInt((f[3] as Integer).int),
-      milestonesRemaining: Number((f[4] as Integer).int),
-      deadlineMs: Number((f[5] as Integer).int),
+      assetPolicy,
+      assetNameHex,
+      milestoneAmount: BigInt((f[5] as Integer).int),
+      milestonesRemaining: Number((f[6] as Integer).int),
+      deadlineMs: Number((f[7] as Integer).int),
       invoiceRef,
-      deliveryHashHex: (f[7] as BuiltinByteString).bytes,
+      deliveryHashHex: (f[9] as BuiltinByteString).bytes,
       txHash: utxo.input.txHash,
       outputIndex: utxo.input.outputIndex,
-      lockedLovelace: BigInt(lovelaceAsset?.quantity ?? "0"),
+      lockedLovelace,
+      lockedAssetQty,
     };
   } catch {
     return null;
@@ -144,16 +183,37 @@ export function parseEscrowUtxo(utxo: UTxO): EscrowState | null {
 }
 
 /**
- * Derives address and script hash for the ContractsLibrary `linear_vesting`
- * module composed alongside ThinkConnect Escrow for B2B warranty retention.
+ * Derives addresses and script hashes for all 3 ContractsLibrary modules
+ * composed alongside ThinkConnect Escrow:
+ * 1. `linear_vesting` — post-delivery B2B warranty retention
+ * 2. `settings` — protocol governance parameter registry
+ * 3. `fee_cap` — treasury withdrawal fee ceiling protection
  */
 export function getContractsLibraryInfo(
   networkId: 0 | 1 = 0,
+  seedUtxo = { txHash: "00".repeat(32), outputIndex: 0 },
 ): ContractsLibraryInfo {
   const vesting = vestingScript();
+  const settingsParams = {
+    seedUtxo,
+    proposeAuth: { kind: "key" as const, hash: "00".repeat(28) },
+    applyAuth: { kind: "key" as const, hash: "00".repeat(28) },
+    applyDelay: 3_600_000,
+    settingsTokenName: SETTINGS_TOKEN_NAME,
+  };
+  const settings = settingsScript(settingsParams);
+  const feeCap = feeCapScript({
+    wallet: { kind: "key", hash: "00".repeat(28) },
+    walletTokenName: stringToHex("THINKCONNECT_TREASURY"),
+    maxFee: 2_000_000,
+  });
+
   return {
     vestingScriptAddress: vestingScriptAddress(networkId),
     vestingScriptHash: resolveScriptHash(vesting.code, vesting.version),
+    settingsScriptAddress: settingsScriptAddress(settings, networkId),
+    settingsScriptHash: resolveScriptHash(settings.code, settings.version),
+    feeCapScriptHash: resolveScriptHash(feeCap.code, feeCap.version),
   };
 }
 
@@ -185,7 +245,9 @@ export class MilestoneEscrowContract {
   async createEscrow(params: {
     sellerAddress: string;
     arbiterAddress?: string;
-    milestoneAmountAda: number;
+    assetPolicy?: string;
+    assetNameHex?: string;
+    milestoneAmountUnits: bigint;
     milestonesCount: number;
     deadlineMs: number;
     invoiceRef: string;
@@ -197,19 +259,19 @@ export class MilestoneEscrowContract {
     const arbiterPkh = params.arbiterAddress
       ? resolvePaymentKeyHash(params.arbiterAddress)
       : buyerPkh;
+    const assetPolicy = params.assetPolicy ?? "";
+    const assetNameHex = params.assetNameHex ?? "";
 
-    const milestoneAmountLovelace = BigInt(
-      Math.round(params.milestoneAmountAda * 1_000_000),
-    );
-    const totalLovelace =
-      milestoneAmountLovelace * BigInt(params.milestonesCount);
+    const totalQty = params.milestoneAmountUnits * BigInt(params.milestonesCount);
     const deliveryHashHex = computeDeliveryHash(params.deliverySecret);
 
     const datum = buildEscrowDatum({
       buyerPkh,
       sellerPkh,
       arbiterPkh,
-      milestoneAmountLovelace,
+      assetPolicy,
+      assetNameHex,
+      milestoneAmount: params.milestoneAmountUnits,
       milestonesRemaining: params.milestonesCount,
       deadlineMs: params.deadlineMs,
       invoiceRef: params.invoiceRef,
@@ -220,7 +282,7 @@ export class MilestoneEscrowContract {
       [
         output({
           address: this.scriptAddress,
-          value: { lovelace: totalLovelace },
+          value: assetValueMap(assetPolicy, assetNameHex, totalQty),
           datum: { type: "inline", data: datum },
         }),
       ],
@@ -252,7 +314,11 @@ export class MilestoneEscrowContract {
       }),
       output({
         address: params.sellerAddress,
-        value: { lovelace: state.milestoneAmountLovelace },
+        value: assetValueMap(
+          state.assetPolicy,
+          state.assetNameHex,
+          state.milestoneAmount,
+        ),
       }),
     ];
 
@@ -262,9 +328,11 @@ export class MilestoneEscrowContract {
             ...baseParts,
             output({
               address: this.scriptAddress,
-              value: {
-                lovelace: state.lockedLovelace - state.milestoneAmountLovelace,
-              },
+              value: assetValueMap(
+                state.assetPolicy,
+                state.assetNameHex,
+                state.lockedAssetQty - state.milestoneAmount,
+              ),
               datum: {
                 type: "inline",
                 data: buildEscrowDatum({
@@ -312,8 +380,8 @@ export class MilestoneEscrowContract {
     if (!state) throw new Error("UTxO does not contain a valid EscrowDatum");
 
     const buyerShare =
-      (state.lockedLovelace * BigInt(params.buyerBps)) / 10_000n;
-    const sellerShare = state.lockedLovelace - buyerShare;
+      (state.lockedAssetQty * BigInt(params.buyerBps)) / 10_000n;
+    const sellerShare = state.lockedAssetQty - buyerShare;
 
     const parts = [
       spend.plutus({
@@ -325,7 +393,11 @@ export class MilestoneEscrowContract {
         ? [
             output({
               address: params.buyerAddress,
-              value: { lovelace: buyerShare },
+              value: assetValueMap(
+                state.assetPolicy,
+                state.assetNameHex,
+                buyerShare,
+              ),
             }),
           ]
         : []),
@@ -333,7 +405,11 @@ export class MilestoneEscrowContract {
         ? [
             output({
               address: params.sellerAddress,
-              value: { lovelace: sellerShare },
+              value: assetValueMap(
+                state.assetPolicy,
+                state.assetNameHex,
+                sellerShare,
+              ),
             }),
           ]
         : []),
