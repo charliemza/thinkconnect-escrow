@@ -1,9 +1,9 @@
 import { blake2b } from "@noble/hashes/blake2b";
 
 const ESCROW_PREPROD_ADDRESS =
-  "addr_test1wrdf2x86l3nfe0eaxnduumleef0muqvh8y6w9exhexh0ddsmrfrzt";
+  "addr_test1wqst2dw2grtnh8yehs2xj2uj0uwzv6cp4xlv3stev3u6dsc3a2t74";
 const ESCROW_SCRIPT_HASH =
-  "da9518fafc669cbf3d34dbce6ff9ca5fbe01973934e2e4d7c9aef6b6";
+  "20b535ca40d73b9c99bc14692b927f1c266b01a9bec8c1796479a6c3";
 const VESTING_PREPROD_ADDRESS =
   "addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq";
 const SETTINGS_PREPROD_ADDRESS =
@@ -43,12 +43,36 @@ function init(): void {
   el("feeCapHash").textContent = FEECAP_SCRIPT_HASH;
 
   const secretInput = el<HTMLInputElement>("secretInput");
+  const assetTypeInput = el<HTMLSelectElement>("assetTypeInput");
+  const milestoneAmtInput = el<HTMLInputElement>("milestoneAmtInput");
+  const milestonesCountInput = el<HTMLInputElement>("milestonesCountInput");
+  const invoiceInput = el<HTMLInputElement>("invoiceInput");
   const hashOutput = el("hashOutput");
+  const datumPreview = el("datumPreview");
+
   const updateHash = () => {
-    hashOutput.textContent = computeBlake2bHex(secretInput.value);
+    const digest = computeBlake2bHex(secretInput.value);
+    hashOutput.textContent = digest;
+    const isStable = assetTypeInput.value === "USDM";
+    const datumObj = {
+      constructor: 0,
+      fields: {
+        asset_policy: isStable ? "<USDM_POLICY_ID_56_HEX>" : "",
+        asset_name: isStable ? "5553444d (USDM)" : "",
+        milestone_amount: Number(milestoneAmtInput.value || 0) * 1_000_000,
+        milestones_remaining: Number(milestonesCountInput.value || 1),
+        invoice_ref: invoiceInput.value || "INV-TC-2026-001",
+        delivery_hash: digest,
+      },
+    };
+    datumPreview.textContent = JSON.stringify(datumObj, null, 2);
   };
   el("hashBtn").addEventListener("click", updateHash);
   secretInput.addEventListener("input", updateHash);
+  assetTypeInput.addEventListener("change", updateHash);
+  milestoneAmtInput.addEventListener("input", updateHash);
+  milestonesCountInput.addEventListener("input", updateHash);
+  invoiceInput.addEventListener("input", updateHash);
   updateHash();
 
   const providerUrlInput = el<HTMLInputElement>("providerUrlInput");

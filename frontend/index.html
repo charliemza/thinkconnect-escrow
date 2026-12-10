@@ -82,12 +82,34 @@
         </section>
 
         <section class="card full">
-          <h2>3. Quantum-Resistant Hash-Lock (Blake2b-256 Commit-Reveal)</h2>
+          <h2>3. Interactive B2B Milestone Escrow &amp; Hash-Lock Builder</h2>
           <p class="muted">
-            Every milestone requires both an Ed25519 signature (buyer or arbiter)
-            and the secret delivery preimage matching the on-chain
-            <code>delivery_hash</code>.
+            Configure a Multi-Asset (ADA or Cardano Native Stablecoin) B2B
+            escrow, compute the quantum-resistant <code>Blake2b-256</code>
+            commit-reveal <code>delivery_hash</code>, and verify preimages
+            before on-chain release.
           </p>
+          <div class="grid" style="margin-bottom: 12px">
+            <div class="kv">
+              <label for="assetTypeInput">Asset</label>
+              <select id="assetTypeInput">
+                <option value="ADA">ADA (lovelace)</option>
+                <option value="USDM">Cardano Native Stablecoin (USDM)</option>
+              </select>
+            </div>
+            <div class="kv">
+              <label for="milestoneAmtInput">Amount per Milestone</label>
+              <input id="milestoneAmtInput" type="number" min="2" value="50" />
+            </div>
+            <div class="kv">
+              <label for="milestonesCountInput">Milestones Count</label>
+              <input id="milestonesCountInput" type="number" min="1" max="12" value="2" />
+            </div>
+            <div class="kv">
+              <label for="invoiceInput">Invoice / PO Reference</label>
+              <input id="invoiceInput" type="text" value="INV-TC-2026-001" />
+            </div>
+          </div>
           <div class="row">
             <input
               id="secretInput"
@@ -96,12 +118,16 @@
               placeholder="Enter milestone delivery secret..."
             />
             <button id="hashBtn" class="btn primary">
-              Compute Blake2b-256 Digest
+              Build Escrow Datum &amp; Hash-Lock
             </button>
           </div>
           <div class="kv" style="margin-top: 12px">
-            <label>On-Chain <code>delivery_hash</code> (32-byte hex)</label>
+            <label>On-Chain <code>delivery_hash</code> (Blake2b-256, 32-byte hex)</label>
             <code id="hashOutput"></code>
+          </div>
+          <div class="kv">
+            <label>Plutus V3 <code>EscrowDatum</code> Preview &amp; Preimage Verifier</label>
+            <pre id="datumPreview" class="output-box"></pre>
           </div>
         </section>
       </main>

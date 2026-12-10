@@ -28,7 +28,7 @@
 
 | Component | Purpose | Script Hash (Plutus V3) | Cardano Preprod Address |
 | :--- | :--- | :--- | :--- |
-| **`milestone_escrow.spend`** | Multi-Asset B2B Milestone Escrow (Hash-Locked) | `da9518fafc669cbf3d34dbce6ff9ca5fbe01973934e2e4d7c9aef6b6` | `addr_test1wrdf2x86l3nfe0eaxnduumleef0muqvh8y6w9exhexh0ddsmrfrzt` |
+| **`milestone_escrow.spend`** | Multi-Asset B2B Milestone Escrow (Hash-Locked) | `20b535ca40d73b9c99bc14692b927f1c266b01a9bec8c1796479a6c3` | `addr_test1wqst2dw2grtnh8yehs2xj2uj0uwzv6cp4xlv3stev3u6dsc3a2t74` |
 | **`ContractsLibrary` `linear_vesting`** | Post-Delivery Warranty Retention | `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1` | `addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq` |
 | **`ContractsLibrary` `settings`** | Protocol Governance Registry | `b26b6a0eafebc4ba46aaa433d1d09bfc9c9eb44024f4a85b74ccf383` | `addr_test1wzexk6sw4l4ufwjx42jr85wsn07fe845gqj0f2zmwnx08qc9fms54` |
 | **`ContractsLibrary` `fee_cap`** | Treasury Fee Ceiling Guard | `cf6683e8be03f636831f487c33ca448abc8ce8528a2aea433d1692d5` | *(Withdrawal script)* |

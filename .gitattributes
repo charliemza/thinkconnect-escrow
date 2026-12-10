@@ -1,0 +1,4 @@
+* text=auto
+*.sh text eol=lf
+*.ak text eol=lf
+Justfile text eol=lf

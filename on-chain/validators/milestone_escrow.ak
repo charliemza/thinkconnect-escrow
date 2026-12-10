@@ -2,7 +2,7 @@ use aiken/collection/list
 use aiken/crypto.{VerificationKeyHash, blake2b_256}
 use aiken/interval
 use aiken/primitive/bytearray
-use cardano/address.{Credential, from_verification_key}
+use cardano/address.{Credential, VerificationKey, from_verification_key}
 use cardano/assets.{PolicyId, ada_asset_name, ada_policy_id, lovelace_of, quantity_of}
 use cardano/transaction.{
   InlineDatum, Input, NoDatum, Output, OutputReference, Transaction,
@@ -53,12 +53,12 @@ fn asset_paid_to(
   policy: PolicyId,
   name: ByteArray,
 ) -> Int {
-  let target = from_verification_key(pkh)
+  let target_cred = VerificationKey(pkh)
   list.foldl(
     outputs,
     0,
     fn(out, acc) {
-      if out.address == target {
+      if out.address.payment_credential == target_cred {
         acc + asset_quantity(out.value, policy, name)
       } else {
         acc

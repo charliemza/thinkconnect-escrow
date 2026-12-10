@@ -33,6 +33,25 @@ async function poll<T>(
   throw new Error("timed out waiting for devnet state");
 }
 
+async function topupWithRetry(
+  provider: YaciProvider,
+  address: string,
+  ada: string,
+  tries = 15,
+): Promise<void> {
+  let lastErr: unknown;
+  for (let i = 0; i < tries; i++) {
+    try {
+      await provider.addressTopup(address, ada);
+      return;
+    } catch (err) {
+      lastErr = err;
+      await wait(1500);
+    }
+  }
+  throw lastErr;
+}
+
 async function confirmed(provider: YaciProvider, txHash: string): Promise<void> {
   for (let i = 0; i < 60; i++) {
     try {
@@ -46,15 +65,20 @@ async function confirmed(provider: YaciProvider, txHash: string): Promise<void> 
   throw new Error(`tx ${txHash} was not confirmed on devnet in time`);
 }
 
-function makeWallet(provider: YaciProvider): MeshWallet {
+async function makeWallet(
+  provider: YaciProvider,
+): Promise<{ wallet: MeshWallet; words: string[]; address: string }> {
   const brewed = MeshWallet.brew();
   const words = Array.isArray(brewed) ? brewed : String(brewed).split(" ");
-  return new MeshWallet({
+  const wallet = new MeshWallet({
     networkId: 0,
     fetcher: provider,
     submitter: provider,
     key: { type: "mnemonic", words },
   });
+  await wallet.init();
+  const address = await wallet.getChangeAddress();
+  return { wallet, words, address };
 }
 
 (canRun ? describe : describe.skip)(
@@ -62,26 +86,35 @@ function makeWallet(provider: YaciProvider): MeshWallet {
   () => {
     it("locks 2 milestones with Blake2b-256 hash-lock, releases #1 (continuing UTxO), and releases #2", async () => {
       const provider = new YaciProvider(indexerUrl, adminUrl);
-      const buyer = makeWallet(provider);
-      const seller = makeWallet(provider);
-      const buyerAddr = await buyer.getChangeAddress();
-      const sellerAddr = await seller.getChangeAddress();
+      const buyer = await makeWallet(provider);
+      const seller = await makeWallet(provider);
 
-      await provider.addressTopup(buyerAddr, "10000");
+      await topupWithRetry(provider, buyer.address, "10");
+      await topupWithRetry(provider, buyer.address, "10000");
       await poll(
-        () => provider.fetchAddressUTxOs(buyerAddr),
-        (u) => u.length > 0,
+        () => provider.fetchAddressUTxOs(buyer.address),
+        (u) => u.length >= 2,
+      );
+
+      const network = await resolveNetwork(
+        {
+          network: "preview",
+          networkId: 0,
+          provider: { kind: "yaci", url: indexerUrl, adminUrl },
+          mnemonic: buyer.words,
+        },
+        provider,
       );
 
       const contract = new MilestoneEscrowContract({
         provider,
-        wallet: buyer,
-        network: resolveNetwork(),
+        wallet: buyer.wallet,
+        network,
       });
 
       const secret = "thinkconnect-e2e-delivery-proof-001";
       const created = await contract.createEscrow({
-        sellerAddress: sellerAddr,
+        sellerAddress: seller.address,
         milestoneAmountUnits: 5_000_000n,
         milestonesCount: 2,
         deadlineMs: Date.now() + 3_600_000,
@@ -96,7 +129,7 @@ function makeWallet(provider: YaciProvider): MeshWallet {
 
       const rel1 = await contract.releaseMilestone({
         utxo: locked1!,
-        sellerAddress: sellerAddr,
+        sellerAddress: seller.address,
         preimage: secret,
       });
       await confirmed(provider, rel1.txHash);
@@ -108,7 +141,7 @@ function makeWallet(provider: YaciProvider): MeshWallet {
 
       const rel2 = await contract.releaseMilestone({
         utxo: locked2!,
-        sellerAddress: sellerAddr,
+        sellerAddress: seller.address,
         preimage: secret,
       });
       await confirmed(provider, rel2.txHash);

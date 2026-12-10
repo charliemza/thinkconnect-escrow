@@ -154,10 +154,14 @@ export function parseEscrowUtxo(utxo: UTxO): EscrowState | null {
   if (!utxo.output.plutusData) return null;
   try {
     const parsed = deserializeDatum(utxo.output.plutusData) as {
-      constructor?: number;
+      constructor?: number | bigint;
       fields?: Array<BuiltinByteString | Integer>;
     };
-    if (parsed.constructor !== 0 || !parsed.fields || parsed.fields.length < 10) {
+    if (
+      Number(parsed.constructor ?? -1) !== 0 ||
+      !parsed.fields ||
+      parsed.fields.length < 10
+    ) {
       return null;
     }
     const f = parsed.fields;
