@@ -1,4 +1,4 @@
-# ThinkConnect Escrow — Multi-Asset B2B Milestone Escrow Vault on Cardano
+# ThinkConnect Escrow â€” Multi-Asset B2B Milestone Escrow Vault on Cardano
 
 **Team:** ThinkConnect IA  
 **Member:** Carlos Ferro (`carlos@thinkconnect.com.ar`)  
@@ -26,12 +26,24 @@
 
 ## Cardano Preprod Script Addresses & Hashes
 
+> **Note — post-hardening (P0) rebuild:** `milestone_escrow` hash/address below were re-derived with MeshJS after value-conservation hardening (`just build`). Previous pre-hardening values: `20b535ca40d73b9c99bc14692b927f1c266b01a9bec8c1796479a6c3` / `addr_test1wqst2dw2grtnh8yehs2xj2uj0uwzv6cp4xlv3stev3u6dsc3a2t74`.
+
 | Component | Purpose | Script Hash (Plutus V3) | Cardano Preprod Address |
 | :--- | :--- | :--- | :--- |
-| **`milestone_escrow.spend`** | Multi-Asset B2B Milestone Escrow (Hash-Locked) | `20b535ca40d73b9c99bc14692b927f1c266b01a9bec8c1796479a6c3` | `addr_test1wqst2dw2grtnh8yehs2xj2uj0uwzv6cp4xlv3stev3u6dsc3a2t74` |
+| **`milestone_escrow.spend`** | Multi-Asset B2B Milestone Escrow (Hash-Locked) | `52ac4412c180806de14813c54984a61124f9431a01df77d1a95c6858` | `addr_test1wpf2c3qjcxqgqm0pfqfu2jvy5cgjf72rrgqa7a7349wxskq4nlm4p` |
 | **`ContractsLibrary` `linear_vesting`** | Post-Delivery Warranty Retention | `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1` | `addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq` |
 | **`ContractsLibrary` `settings`** | Protocol Governance Registry | `b26b6a0eafebc4ba46aaa433d1d09bfc9c9eb44024f4a85b74ccf383` | `addr_test1wzexk6sw4l4ufwjx42jr85wsn07fe845gqj0f2zmwnx08qc9fms54` |
 | **`ContractsLibrary` `fee_cap`** | Treasury Fee Ceiling Guard | `cf6683e8be03f636831f487c33ca448abc8ce8528a2aea433d1692d5` | *(Withdrawal script)* |
+
+### Cardano Preprod On-Chain Evidence
+
+| Action | Network | txHash | Explorer link |
+| :--- | :--- | :--- | :--- |
+| `createEscrow (lock milestones)` | preprod | `PENDING_TXHASH_CREATE` | https://preprod.cardanoscan.io/transaction/PENDING_TXHASH_CREATE |
+| `releaseMilestone #1` | preprod | `PENDING_TXHASH_RELEASE_1` | https://preprod.cardanoscan.io/transaction/PENDING_TXHASH_RELEASE_1 |
+| `releaseMilestone final` OR `refundExpired` | preprod | `PENDING_TXHASH_FINAL` | https://preprod.cardanoscan.io/transaction/PENDING_TXHASH_FINAL |
+
+Replace `PENDING_*` after submitting real MeshJS txs on preprod; do not invent hashes. Submit via the off-chain SDK (`@contracts-library/meshjs` / escrow helpers) or the upcoming Preprod frontend (`just frontend` with `frontend/.env` from `.env.example`).
 
 ---
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { hasBundledBlueprint } from "./contract.js";
 import {
+  assertBuyerBps,
+  assertDistinctParties,
   buildEscrowDatum,
   computeDeliveryHash,
   getContractsLibraryInfo,
@@ -60,6 +62,33 @@ describe("ThinkConnect B2B Milestone Escrow off-chain", () => {
     });
     expect(usdmDatum.alternative).toBe(0);
     expect(usdmDatum.fields).toHaveLength(10);
+  });
+
+  it("assertDistinctParties accepts three distinct pkhs", () => {
+    expect(() =>
+      assertDistinctParties("11".repeat(28), "22".repeat(28), "33".repeat(28)),
+    ).not.toThrow();
+  });
+
+  it("assertDistinctParties rejects any overlapping party pair", () => {
+    const a = "aa".repeat(28);
+    const b = "bb".repeat(28);
+    expect(() => assertDistinctParties(a, a, b)).toThrow(/buyerPkh and sellerPkh/);
+    expect(() => assertDistinctParties(a, b, a)).toThrow(/buyerPkh and arbiterPkh/);
+    expect(() => assertDistinctParties(a, b, b)).toThrow(/sellerPkh and arbiterPkh/);
+  });
+
+  it("assertBuyerBps accepts integers in [0, 10000]", () => {
+    expect(() => assertBuyerBps(0)).not.toThrow();
+    expect(() => assertBuyerBps(5000)).not.toThrow();
+    expect(() => assertBuyerBps(10_000)).not.toThrow();
+  });
+
+  it("assertBuyerBps rejects non-integers and out-of-range values", () => {
+    expect(() => assertBuyerBps(-1)).toThrow(/buyerBps/);
+    expect(() => assertBuyerBps(10_001)).toThrow(/buyerBps/);
+    expect(() => assertBuyerBps(12.5)).toThrow(/buyerBps/);
+    expect(() => assertBuyerBps(NaN)).toThrow(/buyerBps/);
   });
 
   it("composes 3 ContractsLibrary modules (linear_vesting, settings, fee_cap)", () => {

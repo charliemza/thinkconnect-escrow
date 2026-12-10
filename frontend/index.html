@@ -13,7 +13,7 @@
           <span class="badge">Cardano Preprod · Plutus V3 · ContractsLibrary</span>
           <h1>ThinkConnect B2B Milestone Escrow</h1>
           <p class="subtitle">
-            Quantum-resistant Blake2b-256 commit-reveal milestone escrow &amp;
+            Quantum-resistant Blake2b-256 commit-reveal milestone escrow &
             ContractsLibrary retention vault.
           </p>
         </div>
@@ -82,28 +82,41 @@
         </section>
 
         <section class="card full">
-          <h2>3. Interactive B2B Milestone Escrow &amp; Hash-Lock Builder</h2>
+          <h2>3. Lock Escrow (Preprod) — Mesh createEscrow</h2>
           <p class="muted">
-            Configure a Multi-Asset (ADA or Cardano Native Stablecoin) B2B
-            escrow, compute the quantum-resistant <code>Blake2b-256</code>
-            commit-reveal <code>delivery_hash</code>, and verify preimages
-            before on-chain release.
+            Connect a CIP-30 wallet on Preprod, fill the parties + milestone
+            parameters, then submit a real <code>createEscrow</code> lock via
+            Mesh + the off-chain <code>MilestoneEscrowContract</code>. ADA only
+            for demo v1.
           </p>
           <div class="grid" style="margin-bottom: 12px">
             <div class="kv">
-              <label for="assetTypeInput">Asset</label>
-              <select id="assetTypeInput">
-                <option value="ADA">ADA (lovelace)</option>
-                <option value="USDM">Cardano Native Stablecoin (USDM)</option>
-              </select>
+              <label for="sellerAddressInput">Seller Address</label>
+              <input
+                id="sellerAddressInput"
+                type="text"
+                placeholder="addr_test1... (seller payment address)"
+              />
             </div>
             <div class="kv">
-              <label for="milestoneAmtInput">Amount per Milestone</label>
-              <input id="milestoneAmtInput" type="number" min="2" value="50" />
+              <label for="arbiterAddressInput">Arbiter Address</label>
+              <input
+                id="arbiterAddressInput"
+                type="text"
+                placeholder="addr_test1... (distinct arbiter)"
+              />
+            </div>
+            <div class="kv">
+              <label for="milestoneAmtInput">Amount per Milestone (ADA)</label>
+              <input id="milestoneAmtInput" type="number" min="1.5" step="0.1" value="2" />
             </div>
             <div class="kv">
               <label for="milestonesCountInput">Milestones Count</label>
               <input id="milestonesCountInput" type="number" min="1" max="12" value="2" />
+            </div>
+            <div class="kv">
+              <label for="deadlineInput">Deadline (local)</label>
+              <input id="deadlineInput" type="datetime-local" />
             </div>
             <div class="kv">
               <label for="invoiceInput">Invoice / PO Reference</label>
@@ -117,8 +130,11 @@
               value="thinkconnect-delivery-proof-001"
               placeholder="Enter milestone delivery secret..."
             />
-            <button id="hashBtn" class="btn primary">
-              Build Escrow Datum &amp; Hash-Lock
+            <button id="hashBtn" class="btn secondary">
+              Preview Datum &amp; Hash-Lock
+            </button>
+            <button id="lockBtn" class="btn primary">
+              Lock Escrow (Preprod)
             </button>
           </div>
           <div class="kv" style="margin-top: 12px">
@@ -126,8 +142,16 @@
             <code id="hashOutput"></code>
           </div>
           <div class="kv">
-            <label>Plutus V3 <code>EscrowDatum</code> Preview &amp; Preimage Verifier</label>
+            <label>Plutus V3 <code>EscrowDatum</code> Preview</label>
             <pre id="datumPreview" class="output-box"></pre>
+          </div>
+          <div class="kv">
+            <label>Lock Result (txHash — paste into README)</label>
+            <pre id="lockResult" class="output-box">Connect wallet + fill parties, then Lock Escrow (Preprod).</pre>
+          </div>
+          <div class="kv">
+            <label>CLI fallback (if browser Mesh path fails)</label>
+            <pre id="cliFallback" class="output-box"></pre>
           </div>
         </section>
       </main>

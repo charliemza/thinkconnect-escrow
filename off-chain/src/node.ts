@@ -10,10 +10,11 @@ import {
 } from "@meshsdk/core";
 
 import { GiftCardContract } from "./contract.js";
+import { MilestoneEscrowContract } from "./escrow.js";
 
 // Node-only helpers: reading configuration from the environment and wiring up a
 // provider + wallet. Importing this in a browser bundle would pull in `node:fs`
-// (via dotenv); frontends import the package root ("." → ./contract), which
+// (via dotenv); frontends import the package root ("." â†’ ./contract), which
 // already carries the bundled blueprint, and build their own BrowserWallet.
 
 const NETWORK_IDS = { preview: 0, preprod: 0, mainnet: 1 } as const;
@@ -25,12 +26,12 @@ const demeterUrl = (network: Network, apiKey: string) =>
 
 // How this project reaches the chain. The choice is driven entirely by the
 // shared ../.env, which is the cardano-init interface contract's connection
-// seam — this code never names the tool that wrote it:
+// seam â€” this code never names the tool that wrote it:
 //
-//   • INDEXER_URL set → a local devnet is up (e.g. Yaci DevKit). Use a
+//   â€¢ INDEXER_URL set â†’ a local devnet is up (e.g. Yaci DevKit). Use a
 //     YaciProvider against its Blockfrost-compatible API; no API key is
 //     needed, and the devnet's faucet (YACI_ADMIN_URL) can fund wallets.
-//   • INDEXER_URL absent → Demeter's Blockfrost-compatible API, which needs
+//   â€¢ INDEXER_URL absent â†’ Demeter's Blockfrost-compatible API, which needs
 //     DEMETER_API_KEY.
 export type ChainProvider = BlockfrostProvider | YaciProvider;
 
@@ -184,6 +185,37 @@ export async function createGiftCardContractFromEnv(options: {
   await wallet.init();
 
   const contract = new GiftCardContract({
+    provider,
+    network: await resolveNetwork(env, provider),
+    wallet,
+  });
+
+  return { contract, wallet, provider };
+}
+
+/**
+ * Same wiring as createGiftCardContractFromEnv, but for MilestoneEscrowContract.
+ * Backend/CLI convenience; frontends construct MilestoneEscrowContract with a
+ * BrowserWallet directly.
+ */
+export async function createMilestoneEscrowContractFromEnv(options: {
+  env: GiftCardEnv;
+}): Promise<{
+  contract: MilestoneEscrowContract;
+  wallet: MeshWallet;
+  provider: ChainProvider;
+}> {
+  const { env } = options;
+  const provider = createProvider(env.provider);
+  const wallet = new MeshWallet({
+    networkId: env.networkId,
+    fetcher: provider,
+    submitter: provider,
+    key: { type: "mnemonic", words: env.mnemonic },
+  });
+  await wallet.init();
+
+  const contract = new MilestoneEscrowContract({
     provider,
     network: await resolveNetwork(env, provider),
     wallet,

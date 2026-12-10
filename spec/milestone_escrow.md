@@ -1,4 +1,4 @@
-# Protocol Specification — ThinkConnect B2B Milestone Escrow
+# Protocol Specification â€” ThinkConnect B2B Milestone Escrow
 
 ## 1. Purpose
 `milestone_escrow.ak` is a Plutus V3 spending validator for B2B commercial supply contracts on Cardano. It locks ADA or Cardano Native Stablecoins (`USDM`, `DJED`, `USDA`) across multiple delivery milestones, secured by a **Blake2b-256 commit-reveal hash-lock** and composed with **ContractsLibrary** (`linear_vesting`, `settings`, `fee_cap`).
@@ -24,19 +24,28 @@
    - Signed by `buyer` OR `arbiter` (`extra_signatories` / Conway required signer).
    - `blake2b_256(preimage) == datum.delivery_hash`.
    - `seller` receives at least `datum.milestone_amount` of `(asset_policy, asset_name)`.
-   - If `milestones_remaining > 1`, a continuing output at the same script credential must carry the exact updated inline datum (`milestones_remaining - 1`, all other fields immutable), at least `(milestones_remaining - 1) * milestone_amount` of the asset, and at least `1,500,000` lovelace.
+   - If `milestones_remaining == 1` (final), `seller` must receive at least the full `locked_qty` (no overfund siphon).
+   - If `milestones_remaining > 1`, a continuing output at the same script credential must carry the exact updated inline datum (`milestones_remaining - 1`, all other fields immutable), conserve `paid_to_seller + cont_qty == locked_qty`, keep at least `(milestones_remaining - 1) * milestone_amount` of the asset, and at least `1,500,000` lovelace.
 2. **`RefundExpired`**
    - Signed by `buyer` (`extra_signatories`).
    - Transaction validity range is strictly after `datum.deadline`.
+   - `buyer` receives at least the full `locked_qty` of `(asset_policy, asset_name)`.
 3. **`DisputeResolve { buyer_bps: Int }`**
    - Signed by `arbiter` (`extra_signatories`).
    - `0 <= buyer_bps <= 10_000`.
    - Pays `buyer` at least `locked_qty * buyer_bps / 10_000` and `seller` at least `locked_qty - buyer_share`.
+   - Exact conservation: `buyer_got + seller_got == locked_qty`.
 
 ## 3. Security Invariants
+- **Distinct Parties:** `buyer != seller != arbiter` (all three roles are pairwise distinct).
 - **Anti-Double-Satisfaction:** Every spend enforces `count_script_inputs(tx.inputs, own_cred) == 1`, preventing two escrow UTxOs from being satisfied by a single payout output.
 - **Quantum-Resistant Commit-Reveal:** Release requires both Ed25519 signature and 32-byte `Blake2b-256` preimage disclosure.
 - **Immutable Continuing Terms:** Continuing UTxO datum equality prevents tampering with `seller`, `arbiter`, `milestone_amount`, `asset_policy`, or `delivery_hash`.
+- **Value Conservation on Release:**
+  - Final release pays the seller the full `locked_qty`.
+  - Partial release conserves value: `paid_to_seller + continuing_locked == locked_qty`.
+- **Refund Conservation:** `RefundExpired` pays the buyer at least `locked_qty` of the escrowed asset.
+- **Dispute Conservation:** On `DisputeResolve`, `buyer_got + seller_got == locked_qty`.
 
 ## 4. `ContractsLibrary` Composition
 - **`linear_vesting` (`lockParts` / `claimParts`):** Locks post-delivery warranty retention funds for B2B suppliers.

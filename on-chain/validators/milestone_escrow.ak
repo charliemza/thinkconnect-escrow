@@ -114,6 +114,8 @@ validator milestone_escrow {
     expect datum.milestone_amount > 0
     expect datum.milestones_remaining >= 1
     expect datum.buyer != datum.seller
+    expect datum.buyer != datum.arbiter
+    expect datum.seller != datum.arbiter
     expect bytearray.length(datum.delivery_hash) == 32
     // Prevent Double Satisfaction: only one escrow UTxO from this validator per tx.
     expect count_script_inputs(tx.inputs, own_cred) == 1
@@ -136,7 +138,8 @@ validator milestone_escrow {
         let seller_paid = paid_to_seller >= datum.milestone_amount
 
         if datum.milestones_remaining == 1 {
-          authorized && hash_lock_ok && seller_paid
+          // Final release: all locked asset must go to seller (blocks overfund siphon).
+          authorized && hash_lock_ok && paid_to_seller >= locked_qty
         } else {
           expect Some(cont_out) = find_continuing_output(tx.outputs, own_cred)
           expect InlineDatum(raw_next) = cont_out.datum
@@ -154,9 +157,10 @@ validator milestone_escrow {
               datum.asset_policy,
               datum.asset_name,
             )
+          let conserved = paid_to_seller + cont_qty == locked_qty
           let enough_locked =
             cont_qty >= min_remaining && lovelace_of(cont_out.value) >= 1_500_000
-          authorized && hash_lock_ok && seller_paid && next_datum == expected_next && enough_locked
+          authorized && hash_lock_ok && seller_paid && conserved && next_datum == expected_next && enough_locked
         }
       }
 
@@ -164,7 +168,14 @@ validator milestone_escrow {
         let signed_by_buyer = list.has(tx.extra_signatories, datum.buyer)
         let after_deadline =
           interval.is_entirely_after(tx.validity_range, datum.deadline)
-        signed_by_buyer && after_deadline
+        let buyer_refunded =
+          asset_paid_to(
+            tx.outputs,
+            datum.buyer,
+            datum.asset_policy,
+            datum.asset_name,
+          ) >= locked_qty
+        signed_by_buyer && after_deadline && buyer_refunded
       }
 
       DisputeResolve { buyer_bps } -> {
@@ -172,21 +183,24 @@ validator milestone_escrow {
         let valid_bps = buyer_bps >= 0 && buyer_bps <= 10_000
         let buyer_share = locked_qty * buyer_bps / 10_000
         let seller_share = locked_qty - buyer_share
-        let buyer_ok =
-          buyer_share == 0 || asset_paid_to(
+        let buyer_got =
+          asset_paid_to(
             tx.outputs,
             datum.buyer,
             datum.asset_policy,
             datum.asset_name,
-          ) >= buyer_share
-        let seller_ok =
-          seller_share == 0 || asset_paid_to(
+          )
+        let seller_got =
+          asset_paid_to(
             tx.outputs,
             datum.seller,
             datum.asset_policy,
             datum.asset_name,
-          ) >= seller_share
-        signed_by_arbiter && valid_bps && buyer_ok && seller_ok
+          )
+        let buyer_ok = buyer_share == 0 || buyer_got >= buyer_share
+        let seller_ok = seller_share == 0 || seller_got >= seller_share
+        let conserved = buyer_got + seller_got == locked_qty
+        signed_by_arbiter && valid_bps && buyer_ok && seller_ok && conserved
       }
     }
   }
@@ -448,7 +462,7 @@ test success_refund_after_deadline() {
     Transaction {
       ..placeholder,
       inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
-      outputs: [pkh_output_val(buyer_pkh, assets.from_lovelace(98_000_000))],
+      outputs: [pkh_output_val(buyer_pkh, assets.from_lovelace(100_000_000))],
       extra_signatories: [buyer_pkh],
       validity_range: interval.after(1_797_000_000_001),
     }
@@ -462,7 +476,7 @@ test fail_refund_before_deadline() fail {
     Transaction {
       ..placeholder,
       inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
-      outputs: [pkh_output_val(buyer_pkh, assets.from_lovelace(98_000_000))],
+      outputs: [pkh_output_val(buyer_pkh, assets.from_lovelace(100_000_000))],
       extra_signatories: [buyer_pkh],
       validity_range: interval.after(1_796_999_000_000),
     }
@@ -521,4 +535,128 @@ test fail_double_satisfaction_two_script_inputs() fail {
     ref0,
     tx,
   )
+}
+
+test fail_release_final_overfund_siphon() fail {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(1)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000))],
+      extra_signatories: [buyer_pkh],
+    }
+  milestone_escrow.spend(
+    Some(d0),
+    ReleaseMilestone { preimage: test_preimage },
+    ref,
+    tx,
+  )
+}
+
+test fail_release_partial_overfund_not_conserved() fail {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(2)
+  let d1 = make_ada_datum(1)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(150_000_000))],
+      outputs: [
+        pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000)),
+        Output {
+          address: address.from_script(script_hash),
+          value: assets.from_lovelace(50_000_000),
+          datum: InlineDatum(d1),
+          reference_script: None,
+        },
+      ],
+      extra_signatories: [buyer_pkh],
+    }
+  milestone_escrow.spend(
+    Some(d0),
+    ReleaseMilestone { preimage: test_preimage },
+    ref,
+    tx,
+  )
+}
+
+test success_release_final_pays_full_locked() {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(1)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [pkh_output_val(seller_pkh, assets.from_lovelace(100_000_000))],
+      extra_signatories: [buyer_pkh],
+    }
+  milestone_escrow.spend(
+    Some(d0),
+    ReleaseMilestone { preimage: test_preimage },
+    ref,
+    tx,
+  )
+}
+
+test fail_dispute_bps_above_10000() fail {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(2)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [
+        pkh_output_val(buyer_pkh, assets.from_lovelace(100_000_000)),
+      ],
+      extra_signatories: [arbiter_pkh],
+    }
+  milestone_escrow.spend(Some(d0), DisputeResolve { buyer_bps: 10001 }, ref, tx)
+}
+
+test fail_refund_does_not_pay_buyer() fail {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(2)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [pkh_output_val(seller_pkh, assets.from_lovelace(100_000_000))],
+      extra_signatories: [buyer_pkh],
+      validity_range: interval.after(1_797_000_000_001),
+    }
+  milestone_escrow.spend(Some(d0), RefundExpired, ref, tx)
+}
+
+test fail_dispute_not_conserved() fail {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(2)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [
+        pkh_output_val(buyer_pkh, assets.from_lovelace(40_000_000)),
+        pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000)),
+      ],
+      extra_signatories: [arbiter_pkh],
+    }
+  milestone_escrow.spend(Some(d0), DisputeResolve { buyer_bps: 4000 }, ref, tx)
+}
+
+test success_dispute_exact_conservation() {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(2)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(100_000_000))],
+      outputs: [
+        pkh_output_val(buyer_pkh, assets.from_lovelace(40_000_000)),
+        pkh_output_val(seller_pkh, assets.from_lovelace(60_000_000)),
+      ],
+      extra_signatories: [arbiter_pkh],
+    }
+  milestone_escrow.spend(Some(d0), DisputeResolve { buyer_bps: 4000 }, ref, tx)
 }

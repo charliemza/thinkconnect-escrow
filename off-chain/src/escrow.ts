@@ -93,6 +93,32 @@ export function computeDeliveryHash(preimage: string | Uint8Array): string {
   return toHex(blake2b(input, { dkLen: 32 }));
 }
 
+/**
+ * Throws if buyer, seller, and arbiter are not three distinct payment key hashes.
+ * Aligns with on-chain P0: buyer != arbiter != seller.
+ */
+export function assertDistinctParties(
+  buyerPkh: string,
+  sellerPkh: string,
+  arbiterPkh: string,
+): void {
+  if (buyerPkh === sellerPkh) {
+    throw new Error("buyerPkh and sellerPkh must be distinct");
+  }
+  if (buyerPkh === arbiterPkh) {
+    throw new Error("buyerPkh and arbiterPkh must be distinct");
+  }
+  if (sellerPkh === arbiterPkh) {
+    throw new Error("sellerPkh and arbiterPkh must be distinct");
+  }
+}
+
+/** Throws if buyerBps is not an integer in [0, 10000]. */
+export function assertBuyerBps(buyerBps: number): void {
+  if (!Number.isInteger(buyerBps) || buyerBps < 0 || buyerBps > 10_000) {
+    throw new Error("buyerBps must be an integer in [0, 10000]");
+  }
+}
 export function getMilestoneEscrowValidator(
   blueprint: Blueprint | null = bundledBlueprint,
 ): string {
@@ -258,7 +284,8 @@ export class MilestoneEscrowContract {
 
   async createEscrow(params: {
     sellerAddress: string;
-    arbiterAddress?: string;
+    /** Required distinct arbiter — never defaults to buyer. */
+    arbiterAddress: string;
     assetPolicy?: string;
     assetNameHex?: string;
     milestoneAmountUnits: bigint;
@@ -267,12 +294,14 @@ export class MilestoneEscrowContract {
     invoiceRef: string;
     deliverySecret: string;
   }): Promise<{ txHash: string; deliveryHashHex: string; scriptAddress: string }> {
+    if (!params.arbiterAddress) {
+      throw new Error("arbiterAddress is required");
+    }
     const buyerAddress = await this.wallet.getChangeAddress();
     const buyerPkh = resolvePaymentKeyHash(buyerAddress);
     const sellerPkh = resolvePaymentKeyHash(params.sellerAddress);
-    const arbiterPkh = params.arbiterAddress
-      ? resolvePaymentKeyHash(params.arbiterAddress)
-      : buyerPkh;
+    const arbiterPkh = resolvePaymentKeyHash(params.arbiterAddress);
+    assertDistinctParties(buyerPkh, sellerPkh, arbiterPkh);
     const assetPolicy = params.assetPolicy ?? "";
     const assetNameHex = params.assetNameHex ?? "";
     if (!assetPolicy && !assetNameHex && params.milestoneAmountUnits < 1_500_000n) {
@@ -331,6 +360,14 @@ export class MilestoneEscrowContract {
     const signerAddress = await this.wallet.getChangeAddress();
     const signerPkh = resolvePaymentKeyHash(signerAddress);
 
+    // Final release: seller must receive the full remaining locked qty.
+    // Partial: pay one milestoneAmount; continuing UTxO keeps locked - milestone.
+    const paySellerQty =
+      state.milestonesRemaining === 1
+        ? state.lockedAssetQty
+        : state.milestoneAmount;
+    const continuingQty = state.lockedAssetQty - state.milestoneAmount;
+
     const baseParts = [
       spend.plutus({
         utxo: params.utxo,
@@ -342,7 +379,7 @@ export class MilestoneEscrowContract {
         value: assetValueMap(
           state.assetPolicy,
           state.assetNameHex,
-          state.milestoneAmount,
+          paySellerQty,
         ),
       }),
       guard.pubKey({ keyHash: signerPkh }),
@@ -357,7 +394,7 @@ export class MilestoneEscrowContract {
               value: assetValueMap(
                 state.assetPolicy,
                 state.assetNameHex,
-                state.lockedAssetQty - state.milestoneAmount,
+                continuingQty,
               ),
               datum: {
                 type: "inline",
@@ -380,6 +417,9 @@ export class MilestoneEscrowContract {
     utxo: UTxO;
     invalidBeforeMs: number;
   }): Promise<{ txHash: string }> {
+    const state = parseEscrowUtxo(params.utxo);
+    if (!state) throw new Error("UTxO does not contain a valid EscrowDatum");
+
     const buyerAddress = await this.wallet.getChangeAddress();
     const buyerPkh = resolvePaymentKeyHash(buyerAddress);
 
@@ -389,6 +429,15 @@ export class MilestoneEscrowContract {
           utxo: params.utxo,
           script: { code: this.scriptCbor, version: "V3" },
           redeemer: { data: mConStr1([]) },
+        }),
+        // Explicit payout to buyer (do not rely only on change address).
+        output({
+          address: buyerAddress,
+          value: assetValueMap(
+            state.assetPolicy,
+            state.assetNameHex,
+            state.lockedAssetQty,
+          ),
         }),
         guard.pubKey({ keyHash: buyerPkh }),
         validity({ from: params.invalidBeforeMs }),
@@ -406,6 +455,8 @@ export class MilestoneEscrowContract {
     sellerAddress: string;
     buyerBps: number;
   }): Promise<{ txHash: string }> {
+    assertBuyerBps(params.buyerBps);
+
     const state = parseEscrowUtxo(params.utxo);
     if (!state) throw new Error("UTxO does not contain a valid EscrowDatum");
 
