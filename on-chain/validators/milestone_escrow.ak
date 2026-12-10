@@ -67,6 +67,23 @@ fn asset_paid_to(
   )
 }
 
+fn count_script_inputs(
+  inputs: List<Input>,
+  own_address_credential: Credential,
+) -> Int {
+  list.foldl(
+    inputs,
+    0,
+    fn(inp, acc) {
+      if inp.output.address.payment_credential == own_address_credential {
+        acc + 1
+      } else {
+        acc
+      }
+    },
+  )
+}
+
 fn find_continuing_output(
   outputs: List<Output>,
   own_address_credential: Credential,
@@ -98,6 +115,8 @@ validator milestone_escrow {
     expect datum.milestones_remaining >= 1
     expect datum.buyer != datum.seller
     expect bytearray.length(datum.delivery_hash) == 32
+    // Prevent Double Satisfaction: only one escrow UTxO from this validator per tx.
+    expect count_script_inputs(tx.inputs, own_cred) == 1
 
     when redeemer is {
       ReleaseMilestone { preimage } -> {
@@ -480,4 +499,26 @@ test fail_dispute_resolve_without_arbiter() fail {
       extra_signatories: [buyer_pkh],
     }
   milestone_escrow.spend(Some(d0), DisputeResolve { buyer_bps: 4000 }, ref, tx)
+}
+
+test fail_double_satisfaction_two_script_inputs() fail {
+  let ref0 = mock_output_reference(0)
+  let ref1 = mock_output_reference(1)
+  let d0 = make_ada_datum(1)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [
+        script_input_val(ref0, d0, assets.from_lovelace(50_000_000)),
+        script_input_val(ref1, d0, assets.from_lovelace(50_000_000)),
+      ],
+      outputs: [pkh_output_val(seller_pkh, assets.from_lovelace(50_000_000))],
+      extra_signatories: [buyer_pkh],
+    }
+  milestone_escrow.spend(
+    Some(d0),
+    ReleaseMilestone { preimage: test_preimage },
+    ref0,
+    tx,
+  )
 }

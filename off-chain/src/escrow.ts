@@ -3,6 +3,7 @@ import {
   applyParamsToScript,
   BuiltinByteString,
   deserializeDatum,
+  guard,
   IFetcher,
   Integer,
   ISubmitter,
@@ -22,6 +23,7 @@ import {
   validity,
 } from "@meshsdk/core";
 import {
+  claimParts,
   feeCapScript,
   lockParts,
   SETTINGS_TOKEN_NAME,
@@ -71,6 +73,14 @@ const MIN_TOKEN_UTXO_LOVELACE = 2_000_000n;
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function hexToUtf8(hex: string): string {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < hex.length; i += 2) {
+    bytes[i / 2] = parseInt(hex.slice(i, i + 2), 16);
+  }
+  return new TextDecoder().decode(bytes);
 }
 
 /**
@@ -154,7 +164,7 @@ export function parseEscrowUtxo(utxo: UTxO): EscrowState | null {
     const assetPolicy = (f[3] as BuiltinByteString).bytes;
     const assetNameHex = (f[4] as BuiltinByteString).bytes;
     const invoiceHex = (f[8] as BuiltinByteString).bytes;
-    const invoiceRef = Buffer.from(invoiceHex, "hex").toString("utf8");
+    const invoiceRef = hexToUtf8(invoiceHex);
     const lovelaceAsset = utxo.output.amount.find((a) => a.unit === "lovelace");
     const lockedLovelace = BigInt(lovelaceAsset?.quantity ?? "0");
     const unit = assetPolicy ? `${assetPolicy}${assetNameHex}` : "lovelace";
@@ -261,6 +271,14 @@ export class MilestoneEscrowContract {
       : buyerPkh;
     const assetPolicy = params.assetPolicy ?? "";
     const assetNameHex = params.assetNameHex ?? "";
+    if (!assetPolicy && !assetNameHex && params.milestoneAmountUnits < 1_500_000n) {
+      throw new Error(
+        "ADA milestone amount must be at least 1,500,000 lovelace (1.5 ADA) to satisfy Cardano min-UTxO.",
+      );
+    }
+    if (params.milestonesCount < 1) {
+      throw new Error("milestonesCount must be at least 1.");
+    }
 
     const totalQty = params.milestoneAmountUnits * BigInt(params.milestonesCount);
     const deliveryHashHex = computeDeliveryHash(params.deliverySecret);
@@ -306,6 +324,9 @@ export class MilestoneEscrowContract {
     const state = parseEscrowUtxo(params.utxo);
     if (!state) throw new Error("UTxO does not contain a valid EscrowDatum");
 
+    const signerAddress = await this.wallet.getChangeAddress();
+    const signerPkh = resolvePaymentKeyHash(signerAddress);
+
     const baseParts = [
       spend.plutus({
         utxo: params.utxo,
@@ -320,6 +341,7 @@ export class MilestoneEscrowContract {
           state.milestoneAmount,
         ),
       }),
+      guard.pubKey({ keyHash: signerPkh }),
     ];
 
     const parts =
@@ -354,6 +376,9 @@ export class MilestoneEscrowContract {
     utxo: UTxO;
     invalidBeforeMs: number;
   }): Promise<{ txHash: string }> {
+    const buyerAddress = await this.wallet.getChangeAddress();
+    const buyerPkh = resolvePaymentKeyHash(buyerAddress);
+
     const built = await this.builder.build(
       [
         spend.plutus({
@@ -361,6 +386,7 @@ export class MilestoneEscrowContract {
           script: { code: this.scriptCbor, version: "V3" },
           redeemer: { data: mConStr1([]) },
         }),
+        guard.pubKey({ keyHash: buyerPkh }),
         validity({ from: params.invalidBeforeMs }),
       ],
       { payer: this.wallet },
@@ -383,12 +409,16 @@ export class MilestoneEscrowContract {
       (state.lockedAssetQty * BigInt(params.buyerBps)) / 10_000n;
     const sellerShare = state.lockedAssetQty - buyerShare;
 
+    const arbiterAddress = await this.wallet.getChangeAddress();
+    const arbiterPkh = resolvePaymentKeyHash(arbiterAddress);
+
     const parts = [
       spend.plutus({
         utxo: params.utxo,
         script: { code: this.scriptCbor, version: "V3" },
         redeemer: { data: mConStr2([BigInt(params.buyerBps)]) },
       }),
+      guard.pubKey({ keyHash: arbiterPkh }),
       ...(buyerShare > 0n
         ? [
             output({
@@ -464,5 +494,27 @@ export class MilestoneEscrowContract {
       txHash: built.txHash,
       vestingAddress: vestingScriptAddress(this.networkId),
     };
+  }
+
+  /**
+   * Claims vested warranty retention from ContractsLibrary's `linear_vesting`
+   * using `claimParts`.
+   */
+  async claimRetentionWithContractsLibrary(params: {
+    utxo: UTxO;
+    datum: VestingDatum;
+    atTimeMs?: number;
+  }): Promise<{ txHash: string }> {
+    const built = await this.builder.build(
+      claimParts({
+        vestingUtxo: params.utxo,
+        datum: params.datum,
+        validFrom: params.atTimeMs ?? Date.now(),
+      }),
+      { payer: this.wallet },
+    );
+    await built.sign();
+    await built.submit();
+    return { txHash: built.txHash };
   }
 }

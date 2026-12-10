@@ -1,9 +1,9 @@
 import { blake2b } from "@noble/hashes/blake2b";
 
 const ESCROW_PREPROD_ADDRESS =
-  "addr_test1wqlgwdqe5qzyy5uh3k6s5f7qcrj23ck437afhmkyx6lefgs5mu6gw";
+  "addr_test1wrdf2x86l3nfe0eaxnduumleef0muqvh8y6w9exhexh0ddsmrfrzt";
 const ESCROW_SCRIPT_HASH =
-  "3e873419a0044253978db50a27c0c0e4a8e2d58fba9beec436bf94a2";
+  "da9518fafc669cbf3d34dbce6ff9ca5fbe01973934e2e4d7c9aef6b6";
 const VESTING_PREPROD_ADDRESS =
   "addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq";
 const SETTINGS_PREPROD_ADDRESS =
@@ -51,6 +51,12 @@ function init(): void {
   secretInput.addEventListener("input", updateHash);
   updateHash();
 
+  const providerUrlInput = el<HTMLInputElement>("providerUrlInput");
+  const envUrl = import.meta.env.VITE_BLOCKFROST_URL as string | undefined;
+  if (envUrl) {
+    providerUrlInput.value = envUrl;
+  }
+
   const apiKeyInput = el<HTMLInputElement>("apiKeyInput");
   const envKey = import.meta.env.VITE_BLOCKFROST_API_KEY as string | undefined;
   if (envKey && envKey !== "preprodYourKeyHere") {
@@ -62,17 +68,20 @@ function init(): void {
     const key = apiKeyInput.value.trim();
     if (!key) {
       utxoOutput.textContent =
-        "Please provide a Cardano Preprod Blockfrost/Demeter API key.";
+        "Please provide a Cardano Preprod Demeter/Blockfrost API key.";
       return;
     }
-    const baseUrl =
-      (import.meta.env.VITE_BLOCKFROST_URL as string | undefined) ??
-      "https://cardano-preprod.blockfrost.io/api/v0";
-    utxoOutput.textContent = "Querying Cardano Preprod...";
+    const baseUrl = providerUrlInput.value
+      .trim()
+      .replace(/\/+$/, "");
+    utxoOutput.textContent = `Querying ${baseUrl}...`;
     try {
+      const headers: Record<string, string> = key.startsWith("dmtr_")
+        ? { "dmtr-api-key": key, project_id: key }
+        : { project_id: key };
       const res = await fetch(
         `${baseUrl}/addresses/${ESCROW_PREPROD_ADDRESS}/utxos`,
-        { headers: { project_id: key } },
+        { headers },
       );
       if (res.status === 404) {
         utxoOutput.textContent =

@@ -53,21 +53,31 @@
           <h2>2. Preprod Provider (Demeter / Blockfrost)</h2>
           <p class="muted">
             Reads live locked escrow UTxOs from Cardano Preprod. Uses
-            <code>VITE_BLOCKFROST_API_KEY</code> from <code>.env</code> or a
-            key pasted below.
+            <code>VITE_BLOCKFROST_URL</code> /
+            <code>VITE_BLOCKFROST_API_KEY</code> from <code>.env</code> or
+            custom Demeter/Blockfrost credentials below.
           </p>
+          <div class="kv">
+            <label for="providerUrlInput">Preprod Provider URL</label>
+            <input
+              id="providerUrlInput"
+              type="url"
+              value="https://cardano-preprod.blockfrost.io/api/v0"
+              placeholder="https://cardano-preprod.blockfrost-m1.demeter.run/v0"
+            />
+          </div>
           <div class="row">
             <input
               id="apiKeyInput"
               type="password"
-              placeholder="preprod... (Blockfrost / Demeter API key)"
+              placeholder="preprod... or dmtr_... (Demeter / Blockfrost key)"
             />
             <button id="refreshBtn" class="btn secondary">
               Query Preprod UTxOs
             </button>
           </div>
           <div id="utxoOutput" class="output-box">
-            Enter a Preprod API key and click "Query Preprod UTxOs".
+            Enter a Demeter or Blockfrost Preprod key and click "Query Preprod UTxOs".
           </div>
         </section>
 

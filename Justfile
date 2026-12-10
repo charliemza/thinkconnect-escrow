@@ -40,7 +40,6 @@ build-frontend:
 
 frontend:
     @echo '{{BOLD + CYAN}}▶ frontend · running against preprod{{NORMAL}}'
-    @just -f frontend/Justfile install
     @just -f frontend/Justfile dev
 
 # --- Aggregate tasks ---
