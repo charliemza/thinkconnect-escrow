@@ -1,0 +1,10 @@
+# Frontend component — ThinkConnect B2B Milestone Escrow (Cardano Preprod)
+
+install:
+    npm install
+
+build:
+    npm run build
+
+dev:
+    npm run dev

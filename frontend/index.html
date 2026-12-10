@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ThinkConnect Escrow — Cardano Preprod B2B Milestone Vault</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <div>
+          <span class="badge">Cardano Preprod · Plutus V3 · ContractsLibrary</span>
+          <h1>ThinkConnect B2B Milestone Escrow</h1>
+          <p class="subtitle">
+            Quantum-resistant Blake2b-256 commit-reveal milestone escrow &amp;
+            ContractsLibrary retention vault.
+          </p>
+        </div>
+        <div class="wallet-box">
+          <select id="walletSelect" aria-label="CIP-30 Wallet"></select>
+          <button id="connectBtn" class="btn primary">Connect Wallet</button>
+          <span id="walletStatus" class="status-pill">Not connected</span>
+        </div>
+      </header>
+
+      <main class="grid">
+        <section class="card">
+          <h2>1. Deployed Preprod Contracts</h2>
+          <div class="kv">
+            <label>Milestone Escrow (Plutus V3)</label>
+            <code id="escrowAddress"></code>
+          </div>
+          <div class="kv">
+            <label>Escrow Script Hash</label>
+            <code id="escrowHash"></code>
+          </div>
+          <div class="kv">
+            <label>ContractsLibrary Linear Vesting (Retention)</label>
+            <code id="vestingAddress"></code>
+          </div>
+          <div class="kv">
+            <label>Vesting Script Hash</label>
+            <code id="vestingHash"></code>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>2. Preprod Provider (Demeter / Blockfrost)</h2>
+          <p class="muted">
+            Reads live locked escrow UTxOs from Cardano Preprod. Uses
+            <code>VITE_BLOCKFROST_API_KEY</code> from <code>.env</code> or a
+            key pasted below.
+          </p>
+          <div class="row">
+            <input
+              id="apiKeyInput"
+              type="password"
+              placeholder="preprod... (Blockfrost / Demeter API key)"
+            />
+            <button id="refreshBtn" class="btn secondary">
+              Query Preprod UTxOs
+            </button>
+          </div>
+          <div id="utxoOutput" class="output-box">
+            Enter a Preprod API key and click "Query Preprod UTxOs".
+          </div>
+        </section>
+
+        <section class="card full">
+          <h2>3. Quantum-Resistant Hash-Lock (Blake2b-256 Commit-Reveal)</h2>
+          <p class="muted">
+            Every milestone requires both an Ed25519 signature (buyer or arbiter)
+            and the secret delivery preimage matching the on-chain
+            <code>delivery_hash</code>.
+          </p>
+          <div class="row">
+            <input
+              id="secretInput"
+              type="text"
+              value="thinkconnect-delivery-proof-001"
+              placeholder="Enter milestone delivery secret..."
+            />
+            <button id="hashBtn" class="btn primary">
+              Compute Blake2b-256 Digest
+            </button>
+          </div>
+          <div class="kv" style="margin-top: 12px">
+            <label>On-Chain <code>delivery_hash</code> (32-byte hex)</label>
+            <code id="hashOutput"></code>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

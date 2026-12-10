@@ -1,0 +1,278 @@
+{
+  "preamble": {
+    "title": "thinkconnect-escrow/on-chain",
+    "description": "On-chain validators for thinkconnect-escrow",
+    "version": "0.0.0",
+    "plutusVersion": "v3",
+    "compiler": {
+      "name": "Aiken",
+      "version": "v1.1.24+bacbeb3"
+    },
+    "license": "Apache-2.0"
+  },
+  "validators": [
+    {
+      "title": "giftcard.gift_card.mint",
+      "redeemer": {
+        "title": "rdmr",
+        "schema": {
+          "$ref": "#/definitions/giftcard~1Action"
+        }
+      },
+      "parameters": [
+        {
+          "title": "token_name",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "utxo_ref",
+          "schema": {
+            "$ref": "#/definitions/cardano~1transaction~1OutputReference"
+          }
+        }
+      ],
+      "compiledCode": "59018b0101002229800aba2aba1aba0aab9faab9eaab9dab9a9bae0034888888896600264653001300900198049805000cdc3a400130090024888966002600460126ea800e2646644b300130050018acc004c034dd5003c00a2c80722b30013370e9001000c566002601a6ea801e00516403916402c80584c8c9660026022003132332259800980418079baa00a8acc004c020c03cdd519198008009bac30140062259800800c5300103d87a80008992cc004cdd7980b18099baa001019899ba548000cc0540052f5c113300300330170024044602a002809a2b30013370e9001000c4cdc7801006c528201c8b201c8acc004cdc3a400200313371e00401b14a0807100e1bae300d001375a601c00260200031640386464660020026eacc044c048c048c048c04800c8966002003003899192cc004cdc8803800c56600266e3c01c00626eacc04400a00a807a266008008602a0068078dd718078009809000a02014bd6f7b63018059baa002300a375400a6eb8c034c028dd5001c590080c024004c010dd5004c52689b2b200401",
+      "hash": "876dbae38b2798316a0e0286c927477721d3cf0d8d035069a1964779"
+    },
+    {
+      "title": "giftcard.gift_card.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "parameters": [
+        {
+          "title": "token_name",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "utxo_ref",
+          "schema": {
+            "$ref": "#/definitions/cardano~1transaction~1OutputReference"
+          }
+        }
+      ],
+      "compiledCode": "59018b0101002229800aba2aba1aba0aab9faab9eaab9dab9a9bae0034888888896600264653001300900198049805000cdc3a400130090024888966002600460126ea800e2646644b300130050018acc004c034dd5003c00a2c80722b30013370e9001000c566002601a6ea801e00516403916402c80584c8c9660026022003132332259800980418079baa00a8acc004c020c03cdd519198008009bac30140062259800800c5300103d87a80008992cc004cdd7980b18099baa001019899ba548000cc0540052f5c113300300330170024044602a002809a2b30013370e9001000c4cdc7801006c528201c8b201c8acc004cdc3a400200313371e00401b14a0807100e1bae300d001375a601c00260200031640386464660020026eacc044c048c048c048c04800c8966002003003899192cc004cdc8803800c56600266e3c01c00626eacc04400a00a807a266008008602a0068078dd718078009809000a02014bd6f7b63018059baa002300a375400a6eb8c034c028dd5001c590080c024004c010dd5004c52689b2b200401",
+      "hash": "876dbae38b2798316a0e0286c927477721d3cf0d8d035069a1964779"
+    },
+    {
+      "title": "giftcard.redeem.spend",
+      "datum": {
+        "title": "_datum",
+        "schema": {
+          "$ref": "#/definitions/Data"
+        }
+      },
+      "redeemer": {
+        "title": "_redeemer",
+        "schema": {
+          "$ref": "#/definitions/Data"
+        }
+      },
+      "parameters": [
+        {
+          "title": "token_name",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "policy_id",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        }
+      ],
+      "compiledCode": "58e20101002229800aba2aba1aab9faab9eaab9dab9a9bae0039bae0024888888896600264646644b30013370e900118041baa0018994c004c0300066018601a0033232330010013756601c601e601e601e601e60186ea8c03801c8966002003003899192cc004cdc8805800c56600266e3c02c00626eacc03c00a00a806a26600800860240068068dd718068009807800a01c14bd6f7b6302444b300130100018992cc004cdc3a40026eb4c038006266e3cdd71806800805c5282018300f0018b201c18049baa0018b200e30090013009300a001300900130053754013149a26cac8019",
+      "hash": "8852c93eced77bf2f47bf8dcfae478e32556b98df0533235f8cf7655"
+    },
+    {
+      "title": "giftcard.redeem.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "parameters": [
+        {
+          "title": "token_name",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        },
+        {
+          "title": "policy_id",
+          "schema": {
+            "$ref": "#/definitions/ByteArray"
+          }
+        }
+      ],
+      "compiledCode": "58e20101002229800aba2aba1aab9faab9eaab9dab9a9bae0039bae0024888888896600264646644b30013370e900118041baa0018994c004c0300066018601a0033232330010013756601c601e601e601e601e60186ea8c03801c8966002003003899192cc004cdc8805800c56600266e3c02c00626eacc03c00a00a806a26600800860240068068dd718068009807800a01c14bd6f7b6302444b300130100018992cc004cdc3a40026eb4c038006266e3cdd71806800805c5282018300f0018b201c18049baa0018b200e30090013009300a001300900130053754013149a26cac8019",
+      "hash": "8852c93eced77bf2f47bf8dcfae478e32556b98df0533235f8cf7655"
+    },
+    {
+      "title": "milestone_escrow.milestone_escrow.spend",
+      "datum": {
+        "title": "datum_opt",
+        "schema": {
+          "$ref": "#/definitions/milestone_escrow~1EscrowDatum"
+        }
+      },
+      "redeemer": {
+        "title": "redeemer",
+        "schema": {
+          "$ref": "#/definitions/milestone_escrow~1EscrowAction"
+        }
+      },
+      "compiledCode": "59067101010029800aba2aba1aba0aab9faab9eaab9dab9a488888896600264653001300800198041804800cdc3a400530080024888966002600460106ea800e2653001300d00198069807000cdc3a400091119912cc004c00c00626464b300130150028024590121bae3013001300f37540151598009804000c566002601e6ea802a00516404115980099b874801000626464b300130150028024590121bad3013001300f3754015164034806900d0acc004c004c030dd500144c8c8cc8966002600a60206ea800a33001301430113754005230153016001919199119801001000912cc004006007132325980099b914881000018acc004cdc7a4410000189bad3017002802a02a899802002180d801a02a375c602a002603000280b0c8c8cc0040040108966002003003899192cc004cdc8a45000018acc004cdc7a4410000189bab3018002802a02c899802002180e001a02c375c602c002603200280b852f5bded8c02900048c054c058c058c058005222233225980099b8848000dd69801980b9baa0078992cc004cdc4a40046eb4c004c060dd5004456600330013371e6eb8c06cc060dd50041bae3006301837540114a14a280b2264b30013370e90201b8d375c600260326ea8026330012232329800800c0129000200222259800801440063300100398118014c96600266ebcc08cc080dd5000802c4cdc000118069bab300e30203754003100240786044004801902018071980e98071980e9ba90014bd701980ea6103d87a80004bd7048c074c078c0780064603a603c603c603c603c603c603c603c603c0032232330010010032259800800c528456600266e3cdd71810000801c528c4cc008008c08400501b203c980c1baa01448888966002602400319800acc004cc008dd61801980f1baa016375c6042603c6ea803a29462660046eb0c00cc078dd500b1bae3004301e375401c80e266e3cdca1bae3021301e37540326eb8c018c078dd50074cdc49bad300a301e375401c6600a6eb0c010c078dd500b1bae300c301e375401c9112cc004c068dd6980518109baa0118acc00400e2b30010028800c528203e8a50407d13259800980b18109baa001899192cc004cdc3a400860466ea8006264b30013019302437540031323232323232323298009bae30300019bae30300089bae30300079bae30300069bad30300059bad30300049bad30300039bae303000248888888966002607201315980080bc56600202d15980080ac56600266ebc044c8c8c8c8c0b0cc0ecc0f0010cc0ecc0f000ccc0ecc0f0008cc0ecc0f0004cc0ecdd419b8048004dd69811181c9baa029303d303d001303c001303b001303a0013035375404b13371266e08cdc0240026eb4c078c0d4dd50129bad30213035375404a60446eacc08cc0d4dd5009c52820668a5040cd14a0819a29410334590360c0c0004c0bc004c0b8004c0b4004c0b0004c0ac004c0a8004c094dd5000c59023181398121baa0018b2044300930233754002604a60446ea80062c8100cc04cdd6180398109baa01923375e604a60446ea8c094c088dd5000806a03e4566002602e003159800998011bac3003301e375402c6eb8c084c078dd500744c8c8cc8966002603600513259800980e18111baa301130233754604c60466ea8016266e20008006266e240080050211bad302530223754007159800980b00145284528a0404080603e6ea8004dd698119812181218121812181218101baa0103022301f37546044603e6ea8004c018c078dd500b4528203889919192cc004cc014dd6180318109baa019375c600e60426ea80462b30015980099b894800000e266e2400d20a09c018a50407d159800acc004c05400a2946266e24008cc020dd6180398109baa019375c604860426ea804501f4566002602a00314a3133712002660106eb0c01cc084dd500c9bae300f3021375402280fa294101f4528203e8a50407c66e04028004cdc199b82009001482827004dd69810980f1baa019407080e116405c46038603a603a603a603a603a603a603a0031640591640584603660386038603860380031640546030602a6ea8c060c054dd51801980a9baa004300237566006602a6ea8c00cc054dd500222c8078cc004dd6180918079baa00723375e602660206ea8004018c048c03cdd5002111919800800801912cc004006298103d87a80008992cc004c0100062600c6602a00297ae0899801801980b80120223015001404c6e9520008b2016300c37540103009375400716401c300800130033754011149a26cac8009",
+      "hash": "8f98eb9919bad25b7ce3a1fc895614a231ffcf590dd7ec1b8540e921"
+    },
+    {
+      "title": "milestone_escrow.milestone_escrow.else",
+      "redeemer": {
+        "schema": {}
+      },
+      "compiledCode": "59067101010029800aba2aba1aba0aab9faab9eaab9dab9a488888896600264653001300800198041804800cdc3a400530080024888966002600460106ea800e2653001300d00198069807000cdc3a400091119912cc004c00c00626464b300130150028024590121bae3013001300f37540151598009804000c566002601e6ea802a00516404115980099b874801000626464b300130150028024590121bad3013001300f3754015164034806900d0acc004c004c030dd500144c8c8cc8966002600a60206ea800a33001301430113754005230153016001919199119801001000912cc004006007132325980099b914881000018acc004cdc7a4410000189bad3017002802a02a899802002180d801a02a375c602a002603000280b0c8c8cc0040040108966002003003899192cc004cdc8a45000018acc004cdc7a4410000189bab3018002802a02c899802002180e001a02c375c602c002603200280b852f5bded8c02900048c054c058c058c058005222233225980099b8848000dd69801980b9baa0078992cc004cdc4a40046eb4c004c060dd5004456600330013371e6eb8c06cc060dd50041bae3006301837540114a14a280b2264b30013370e90201b8d375c600260326ea8026330012232329800800c0129000200222259800801440063300100398118014c96600266ebcc08cc080dd5000802c4cdc000118069bab300e30203754003100240786044004801902018071980e98071980e9ba90014bd701980ea6103d87a80004bd7048c074c078c0780064603a603c603c603c603c603c603c603c603c0032232330010010032259800800c528456600266e3cdd71810000801c528c4cc008008c08400501b203c980c1baa01448888966002602400319800acc004cc008dd61801980f1baa016375c6042603c6ea803a29462660046eb0c00cc078dd500b1bae3004301e375401c80e266e3cdca1bae3021301e37540326eb8c018c078dd50074cdc49bad300a301e375401c6600a6eb0c010c078dd500b1bae300c301e375401c9112cc004c068dd6980518109baa0118acc00400e2b30010028800c528203e8a50407d13259800980b18109baa001899192cc004cdc3a400860466ea8006264b30013019302437540031323232323232323298009bae30300019bae30300089bae30300079bae30300069bad30300059bad30300049bad30300039bae303000248888888966002607201315980080bc56600202d15980080ac56600266ebc044c8c8c8c8c0b0cc0ecc0f0010cc0ecc0f000ccc0ecc0f0008cc0ecc0f0004cc0ecdd419b8048004dd69811181c9baa029303d303d001303c001303b001303a0013035375404b13371266e08cdc0240026eb4c078c0d4dd50129bad30213035375404a60446eacc08cc0d4dd5009c52820668a5040cd14a0819a29410334590360c0c0004c0bc004c0b8004c0b4004c0b0004c0ac004c0a8004c094dd5000c59023181398121baa0018b2044300930233754002604a60446ea80062c8100cc04cdd6180398109baa01923375e604a60446ea8c094c088dd5000806a03e4566002602e003159800998011bac3003301e375402c6eb8c084c078dd500744c8c8cc8966002603600513259800980e18111baa301130233754604c60466ea8016266e20008006266e240080050211bad302530223754007159800980b00145284528a0404080603e6ea8004dd698119812181218121812181218101baa0103022301f37546044603e6ea8004c018c078dd500b4528203889919192cc004cc014dd6180318109baa019375c600e60426ea80462b30015980099b894800000e266e2400d20a09c018a50407d159800acc004c05400a2946266e24008cc020dd6180398109baa019375c604860426ea804501f4566002602a00314a3133712002660106eb0c01cc084dd500c9bae300f3021375402280fa294101f4528203e8a50407c66e04028004cdc199b82009001482827004dd69810980f1baa019407080e116405c46038603a603a603a603a603a603a603a0031640591640584603660386038603860380031640546030602a6ea8c060c054dd51801980a9baa004300237566006602a6ea8c00cc054dd500222c8078cc004dd6180918079baa00723375e602660206ea8004018c048c03cdd5002111919800800801912cc004006298103d87a80008992cc004c0100062600c6602a00297ae0899801801980b80120223015001404c6e9520008b2016300c37540103009375400716401c300800130033754011149a26cac8009",
+      "hash": "8f98eb9919bad25b7ce3a1fc895614a231ffcf590dd7ec1b8540e921"
+    }
+  ],
+  "definitions": {
+    "ByteArray": {
+      "dataType": "bytes"
+    },
+    "Data": {
+      "title": "Data",
+      "description": "Any Plutus data."
+    },
+    "Int": {
+      "dataType": "integer"
+    },
+    "aiken/crypto/VerificationKeyHash": {
+      "title": "VerificationKeyHash",
+      "dataType": "bytes"
+    },
+    "cardano/transaction/OutputReference": {
+      "title": "OutputReference",
+      "description": "An `OutputReference` is a unique reference to an output on-chain. The `output_index`\n corresponds to the position in the output list of the transaction (identified by its id)\n that produced that output",
+      "anyOf": [
+        {
+          "title": "OutputReference",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "transaction_id",
+              "$ref": "#/definitions/ByteArray"
+            },
+            {
+              "title": "output_index",
+              "$ref": "#/definitions/Int"
+            }
+          ]
+        }
+      ]
+    },
+    "giftcard/Action": {
+      "title": "Action",
+      "description": "Redeemer for the gift-card minting policy.",
+      "anyOf": [
+        {
+          "title": "Mint",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": []
+        },
+        {
+          "title": "Burn",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": []
+        }
+      ]
+    },
+    "milestone_escrow/EscrowAction": {
+      "title": "EscrowAction",
+      "description": "Actions supported by the B2B Milestone Escrow validator.",
+      "anyOf": [
+        {
+          "title": "ReleaseMilestone",
+          "description": "Approve and release one milestone (`milestone_amount` lovelace) to `seller`,\n requiring both an authorized Ed25519 signature and the valid `preimage`\n whose `blake2b_256` digest matches `datum.delivery_hash`.",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "preimage",
+              "$ref": "#/definitions/ByteArray"
+            }
+          ]
+        },
+        {
+          "title": "RefundExpired",
+          "description": "Reclaim remaining locked funds by `buyer` after `deadline`.",
+          "dataType": "constructor",
+          "index": 1,
+          "fields": []
+        },
+        {
+          "title": "DisputeResolve",
+          "description": "Arbiter-mediated resolution splitting locked funds by `buyer_bps` (0..10000).",
+          "dataType": "constructor",
+          "index": 2,
+          "fields": [
+            {
+              "title": "buyer_bps",
+              "$ref": "#/definitions/Int"
+            }
+          ]
+        }
+      ]
+    },
+    "milestone_escrow/EscrowDatum": {
+      "title": "EscrowDatum",
+      "description": "Datum stored at the B2B Milestone Escrow script address.",
+      "anyOf": [
+        {
+          "title": "EscrowDatum",
+          "dataType": "constructor",
+          "index": 0,
+          "fields": [
+            {
+              "title": "buyer",
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            },
+            {
+              "title": "seller",
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            },
+            {
+              "title": "arbiter",
+              "$ref": "#/definitions/aiken~1crypto~1VerificationKeyHash"
+            },
+            {
+              "title": "milestone_amount",
+              "$ref": "#/definitions/Int"
+            },
+            {
+              "title": "milestones_remaining",
+              "$ref": "#/definitions/Int"
+            },
+            {
+              "title": "deadline",
+              "$ref": "#/definitions/Int"
+            },
+            {
+              "title": "invoice_ref",
+              "$ref": "#/definitions/ByteArray"
+            },
+            {
+              "title": "delivery_hash",
+              "description": "Blake2b-256 commitment of the milestone delivery preimage (quantum-resistant hash-lock).",
+              "$ref": "#/definitions/ByteArray"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
