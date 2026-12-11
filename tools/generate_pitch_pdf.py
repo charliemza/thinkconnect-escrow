@@ -118,19 +118,19 @@ def slide3(c):
         "DisputeResolve { buyer_bps } splits funds 0–10000 bps between buyer and seller.",
         "ContractsLibrary linear_vesting + settings + fee_cap for post-delivery retention and fee caps.",
     ]
-    card(c, 48, 90, (W - 120) / 2, 380)
-    card(c, 48 + (W - 120) / 2 + 24, 90, (W - 120) / 2, 380)
+    card(c, 48, 56, (W - 120) / 2, 300)
+    card(c, 48 + (W - 120) / 2 + 24, 56, (W - 120) / 2, 300)
     c.setFillColor(ACCENT)
     c.setFont("Helvetica-Bold", 14)
-    c.drawString(72, 440, "Dual-factor release")
-    c.drawString(72 + (W - 120) / 2 + 24, 440, "Protections & warranty")
-    y = 400
+    c.drawString(72, 330, "Dual-factor release")
+    c.drawString(72 + (W - 120) / 2 + 24, 330, "Protections & warranty")
+    y = 300
     for t in left:
-        h = wrap(c, "• " + t, 72, y, (W - 120) / 2 - 48, size=12, leading=16, color=MUTED)
+        h = wrap(c, "- " + t, 72, y, (W - 120) / 2 - 48, size=12, leading=16, color=MUTED)
         y -= h + 14
-    y = 400
+    y = 300
     for t in right:
-        h = wrap(c, "• " + t, 72 + (W - 120) / 2 + 24, y, (W - 120) / 2 - 48, size=12, leading=16, color=MUTED)
+        h = wrap(c, "- " + t, 72 + (W - 120) / 2 + 24, y, (W - 120) / 2 - 48, size=12, leading=16, color=MUTED)
         y -= h + 14
     footer(c, 3)
 
@@ -145,13 +145,13 @@ def slide4(c):
     cw = (W - 48*2 - 24*2) / 3
     for i, (title, bullets) in enumerate(cols):
         x = 48 + i * (cw + 24)
-        card(c, x, 100, cw, 360)
+        card(c, x, 56, cw, 300)
         c.setFillColor(ACCENT if i < 2 else ACCENT2)
         c.setFont("Helvetica-Bold", 13)
-        c.drawString(x + 18, 430, title)
-        y = 400
+        c.drawString(x + 18, 330, title)
+        y = 300
         for b in bullets:
-            h = wrap(c, "• " + b, x + 18, y, cw - 36, size=11, leading=15, color=MUTED)
+            h = wrap(c, "- " + b, x + 18, y, cw - 36, size=11, leading=15, color=MUTED)
             y -= h + 10
     c.setFillColor(WARN)
     c.setFont("Helvetica", 10)
@@ -161,12 +161,12 @@ def slide4(c):
 def slide5(c):
     draw_bg(c)
     heading(c, "04 · Security & Testing", "P0 hardened invariants + automated suites", H - 70)
-    card(c, 48, 90, (W - 120) / 2, 380)
-    card(c, 48 + (W - 120) / 2 + 24, 90, (W - 120) / 2, 380)
+    card(c, 48, 56, (W - 120) / 2, 300)
+    card(c, 48 + (W - 120) / 2 + 24, 56, (W - 120) / 2, 300)
     c.setFillColor(ACCENT)
     c.setFont("Helvetica-Bold", 14)
-    c.drawString(72, 440, "On-chain invariants")
-    c.drawString(72 + (W - 120) / 2 + 24, 440, "Verified coverage")
+    c.drawString(72, 330, "On-chain invariants")
+    c.drawString(72 + (W - 120) / 2 + 24, 330, "Verified coverage")
     left = [
         "Value conservation: final release pays full locked_qty; partial requires paid_to_seller + continuing_qty == locked_qty.",
         "Role separation: buyer ≠ seller ≠ arbiter on-chain and in the SDK.",
@@ -179,13 +179,13 @@ def slide5(c):
         "just build / just test pass on Server_IA (Yaci E2E optional; skips cleanly without devnet).",
         "Frontend: tsc + Vite production build with MeshJS browser polyfills.",
     ]
-    y = 400
+    y = 300
     for t in left:
-        h = wrap(c, "• " + t, 72, y, (W - 120) / 2 - 48, size=11, leading=15, color=MUTED)
+        h = wrap(c, "- " + t, 72, y, (W - 120) / 2 - 48, size=11, leading=15, color=MUTED)
         y -= h + 12
-    y = 400
+    y = 300
     for t in right:
-        h = wrap(c, "• " + t, 72 + (W - 120) / 2 + 24, y, (W - 120) / 2 - 48, size=11, leading=15, color=MUTED)
+        h = wrap(c, "- " + t, 72 + (W - 120) / 2 + 24, y, (W - 120) / 2 - 48, size=11, leading=15, color=MUTED)
         y -= h + 12
     footer(c, 5)
 
@@ -198,7 +198,7 @@ def slide6(c):
         ("2. releaseMilestone #1", "Pay 5 ADA to seller + continuing UTxO", "ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45"),
         ("3. releaseMilestone final", "Reveal preimage, settle last 5 ADA, close", "89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f"),
     ]
-    y0 = 430
+    y0 = 360
     for i, (a, b, tx) in enumerate(rows):
         y = y0 - i * 110
         card(c, 48, y, W - 96, 96)
@@ -219,12 +219,12 @@ def slide6(c):
 def slide7(c):
     draw_bg(c)
     heading(c, "06 · Business & Roadmap", "Cheaper settlement, enterprise rails, mainnet", H - 70)
-    card(c, 48, 90, (W - 120) / 2, 380)
-    card(c, 48 + (W - 120) / 2 + 24, 90, (W - 120) / 2, 380)
+    card(c, 48, 56, (W - 120) / 2, 300)
+    card(c, 48 + (W - 120) / 2 + 24, 56, (W - 120) / 2, 300)
     c.setFillColor(ACCENT)
     c.setFont("Helvetica-Bold", 14)
-    c.drawString(72, 440, "Revenue model")
-    c.drawString(72 + (W - 120) / 2 + 24, 440, "2027 roadmap")
+    c.drawString(72, 330, "Revenue model")
+    c.drawString(72 + (W - 120) / 2 + 24, 330, "2027 roadmap")
     left = [
         "Protocol fee 0.25%–0.50% on settled B2B milestones — materially cheaper than 2–5% traditional rails.",
         "Enterprise tier: invoice/PO automation, ERP webhooks, compliance reporting via ThinkConnect IA.",
@@ -236,13 +236,13 @@ def slide7(c):
         "Q3 2027: Multi-party sub-escrows and institutional custody integrations.",
         "Inspect & fork: https://github.com/charliemza/thinkconnect-escrow",
     ]
-    y = 400
+    y = 300
     for t in left:
-        h = wrap(c, "• " + t, 72, y, (W - 120) / 2 - 48, size=11, leading=15, color=MUTED)
+        h = wrap(c, "- " + t, 72, y, (W - 120) / 2 - 48, size=11, leading=15, color=MUTED)
         y -= h + 14
-    y = 400
+    y = 300
     for t in right:
-        h = wrap(c, "• " + t, 72 + (W - 120) / 2 + 24, y, (W - 120) / 2 - 48, size=11, leading=15, color=MUTED)
+        h = wrap(c, "- " + t, 72 + (W - 120) / 2 + 24, y, (W - 120) / 2 - 48, size=11, leading=15, color=MUTED)
         y -= h + 14
     c.setFillColor(TEXT)
     c.setFont("Helvetica", 10)
