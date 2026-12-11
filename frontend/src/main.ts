@@ -1,3 +1,6 @@
+import { Buffer } from "buffer";
+(globalThis as unknown as { Buffer: typeof Buffer }).Buffer = Buffer;
+
 import { blake2b } from "@noble/hashes/blake2b";
 import { BlockfrostProvider, BrowserWallet } from "@meshsdk/core";
 import {
