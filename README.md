@@ -39,9 +39,9 @@
 
 | Action | Network | txHash | Explorer link |
 | :--- | :--- | :--- | :--- |
-| `createEscrow (lock milestones)` | preprod | `PENDING_TXHASH_CREATE` | https://preprod.cardanoscan.io/transaction/PENDING_TXHASH_CREATE |
-| `releaseMilestone #1` | preprod | `PENDING_TXHASH_RELEASE_1` | https://preprod.cardanoscan.io/transaction/PENDING_TXHASH_RELEASE_1 |
-| `releaseMilestone final` OR `refundExpired` | preprod | `PENDING_TXHASH_FINAL` | https://preprod.cardanoscan.io/transaction/PENDING_TXHASH_FINAL |
+| `createEscrow (lock milestones)` | preprod | `20575c005b7992be5db24609aede7c2c710682b24113bbc6b633784ec5c87374` | https://preprod.cardanoscan.io/transaction/20575c005b7992be5db24609aede7c2c710682b24113bbc6b633784ec5c87374 |
+| `releaseMilestone #1` | preprod | `ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45` | https://preprod.cardanoscan.io/transaction/ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45 |
+| `releaseMilestone final` OR `refundExpired` | preprod | `89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f` | https://preprod.cardanoscan.io/transaction/89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f |
 
 Replace `PENDING_*` after submitting real MeshJS txs on preprod; do not invent hashes. Submit via the off-chain SDK (`@contracts-library/meshjs` / escrow helpers) or the upcoming Preprod frontend (`just frontend` with `frontend/.env` from `.env.example`).
 
