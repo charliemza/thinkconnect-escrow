@@ -43,7 +43,7 @@
 | `releaseMilestone #1` | preprod | `ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45` | https://preprod.cardanoscan.io/transaction/ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45 |
 | `releaseMilestone final` OR `refundExpired` | preprod | `89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f` | https://preprod.cardanoscan.io/transaction/89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f |
 
-Replace `PENDING_*` after submitting real MeshJS txs on preprod; do not invent hashes. Submit via the off-chain SDK (`@contracts-library/meshjs` / escrow helpers) or the upcoming Preprod frontend (`just frontend` with `frontend/.env` from `.env.example`).
+Verified on Cardano Preprod against script address `addr_test1wpf2c3qjcxqgqm0pfqfu2jvy5cgjf72rrgqa7a7349wxskq4nlm4p` (post-P0). See also `PITCH.pdf` in the repo root.
 
 ---
 
@@ -54,7 +54,7 @@ Replace `PENDING_*` after submitting real MeshJS txs on preprod; do not invent h
 just build
 ```
 
-### 2. Run all tests (16 Aiken tests + 6 MeshJS unit tests + devnet suite)
+### 2. Run all tests (24 Aiken tests + 10 MeshJS unit tests + devnet suite)
 ```bash
 just test
 ```
