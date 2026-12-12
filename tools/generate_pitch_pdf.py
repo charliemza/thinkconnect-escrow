@@ -5,7 +5,7 @@ from reportlab.lib.colors import Color, white, HexColor
 from reportlab.pdfgen import canvas
 from reportlab.lib.utils import simpleSplit
 
-OUT = Path(r"D:\Workspace\Proyectos\16_Diagnostico_y_Consultoria_IA_Empresas\06_Agentes_Autonomos_Finanzas_y_Web3\11_Cardano_DevX_Hackathon_2026\thinkconnect-escrow\PITCH.pdf")
+OUT = Path(__file__).resolve().parents[1] / "PITCH.pdf"
 W, H = landscape((1920, 1080))  # 16:9 points-ish via custom
 # Use true 16:9 in points: 13.333in x 7.5in
 PAGE = (13.333 * inch, 7.5 * inch)
@@ -155,7 +155,7 @@ def slide4(c):
             y -= h + 10
     c.setFillColor(WARN)
     c.setFont("Helvetica", 10)
-    c.drawString(48, 70, "Preprod script hash (milestone_escrow.spend): 52ac4412c180806de14813c54984a61124f9431a01df77d1a95c6858")
+    c.drawString(48, 70, "Preprod script hash (milestone_escrow.spend): 29c9fef6d1daaa4e291cf5277604f34b5fb98e6a266b14bea096b5d4")
     footer(c, 4)
 
 def slide5(c):
@@ -168,7 +168,7 @@ def slide5(c):
     c.drawString(72, 330, "On-chain invariants")
     c.drawString(72 + (W - 120) / 2 + 24, 330, "Verified coverage")
     left = [
-        "Value conservation: final release pays full locked_qty; partial requires paid_to_seller + continuing_qty == locked_qty.",
+        "Value conservation: exact asset equality on final/refund/dispute; partial paid+continuing==locked; multi-asset ADA collateral conserved.",
         "Role separation: buyer ≠ seller ≠ arbiter on-chain and in the SDK.",
         "Immutable continuing datum: terms (parties, asset, deadline, delivery_hash) cannot be silently rewritten.",
         "Anti double-satisfaction: only one escrow script input per transaction.",
@@ -192,7 +192,7 @@ def slide5(c):
 def slide6(c):
     draw_bg(c)
     heading(c, "05 · Live On-Chain Proof", "Cardano Preprod — real MeshJS lifecycle", H - 70)
-    wrap(c, "Script address: addr_test1wpf2c3qjcxqgqm0pfqfu2jvy5cgjf72rrgqa7a7349wxskq4nlm4p", 48, H - 125, W - 96, size=11, leading=14, color=WARN)
+    wrap(c, "Script address: addr_test1wq5unlhk68d25n3frn6jwasy7d94lwvwdgnxk9975zttt4q706zm3", 48, H - 125, W - 96, size=11, leading=14, color=WARN)
     rows = [
         ("1. createEscrow", "Lock 2×5 ADA + Blake2b-256 delivery hash", "20575c005b7992be5db24609aede7c2c710682b24113bbc6b633784ec5c87374"),
         ("2. releaseMilestone #1", "Pay 5 ADA to seller + continuing UTxO", "ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45"),
