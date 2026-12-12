@@ -94,6 +94,35 @@ fn find_continuing_output(
   )
 }
 
+fn is_ada_asset(policy: PolicyId, name: ByteArray) -> Bool {
+  policy == ada_policy_id && name == ada_asset_name
+}
+
+fn lovelace_paid_to(outputs: List<Output>, pkh: VerificationKeyHash) -> Int {
+  asset_paid_to(outputs, pkh, ada_policy_id, ada_asset_name)
+}
+
+/// When the escrow tracks a non-ADA asset, collateral ADA on the script UTxO
+/// must also be conserved to the authorized payout parties (no ADA siphon).
+fn ada_collateral_conserved(
+  outputs: List<Output>,
+  locked_lovelace: Int,
+  policy: PolicyId,
+  name: ByteArray,
+  party_a: VerificationKeyHash,
+  party_b: Option<VerificationKeyHash>,
+) -> Bool {
+  if is_ada_asset(policy, name) {
+    True
+  } else {
+    let paid_a = lovelace_paid_to(outputs, party_a)
+    when party_b is {
+      None -> paid_a == locked_lovelace
+      Some(pkh_b) -> paid_a + lovelace_paid_to(outputs, pkh_b) == locked_lovelace
+    }
+  }
+}
+
 validator milestone_escrow {
   spend(
     datum_opt: Option<EscrowDatum>,
@@ -136,10 +165,22 @@ validator milestone_escrow {
             datum.asset_name,
           )
         let seller_paid = paid_to_seller >= datum.milestone_amount
+        let locked_lovelace = lovelace_of(own_input.output.value)
 
         if datum.milestones_remaining == 1 {
-          // Final release: all locked asset must go to seller (blocks overfund siphon).
-          authorized && hash_lock_ok && paid_to_seller >= locked_qty
+          // Final release: exact asset conservation to seller (no wallet-padding).
+          // Non-ADA escrows also require exact ADA collateral to seller.
+          let asset_ok = paid_to_seller == locked_qty
+          let ada_ok =
+            ada_collateral_conserved(
+              tx.outputs,
+              locked_lovelace,
+              datum.asset_policy,
+              datum.asset_name,
+              datum.seller,
+              None,
+            )
+          authorized && hash_lock_ok && asset_ok && ada_ok
         } else {
           expect Some(cont_out) = find_continuing_output(tx.outputs, own_cred)
           expect InlineDatum(raw_next) = cont_out.datum
@@ -158,9 +199,16 @@ validator milestone_escrow {
               datum.asset_name,
             )
           let conserved = paid_to_seller + cont_qty == locked_qty
+          let cont_lovelace = lovelace_of(cont_out.value)
+          let ada_ok =
+            if is_ada_asset(datum.asset_policy, datum.asset_name) {
+              True
+            } else {
+              lovelace_paid_to(tx.outputs, datum.seller) + cont_lovelace == locked_lovelace
+            }
           let enough_locked =
-            cont_qty >= min_remaining && lovelace_of(cont_out.value) >= 1_500_000
-          authorized && hash_lock_ok && seller_paid && conserved && next_datum == expected_next && enough_locked
+            cont_qty >= min_remaining && cont_lovelace >= 1_500_000
+          authorized && hash_lock_ok && seller_paid && conserved && ada_ok && next_datum == expected_next && enough_locked
         }
       }
 
@@ -168,14 +216,25 @@ validator milestone_escrow {
         let signed_by_buyer = list.has(tx.extra_signatories, datum.buyer)
         let after_deadline =
           interval.is_entirely_after(tx.validity_range, datum.deadline)
-        let buyer_refunded =
+        let locked_lovelace = lovelace_of(own_input.output.value)
+        let buyer_got =
           asset_paid_to(
             tx.outputs,
             datum.buyer,
             datum.asset_policy,
             datum.asset_name,
-          ) >= locked_qty
-        signed_by_buyer && after_deadline && buyer_refunded
+          )
+        let asset_ok = buyer_got == locked_qty
+        let ada_ok =
+          ada_collateral_conserved(
+            tx.outputs,
+            locked_lovelace,
+            datum.asset_policy,
+            datum.asset_name,
+            datum.buyer,
+            None,
+          )
+        signed_by_buyer && after_deadline && asset_ok && ada_ok
       }
 
       DisputeResolve { buyer_bps } -> {
@@ -183,6 +242,7 @@ validator milestone_escrow {
         let valid_bps = buyer_bps >= 0 && buyer_bps <= 10_000
         let buyer_share = locked_qty * buyer_bps / 10_000
         let seller_share = locked_qty - buyer_share
+        let locked_lovelace = lovelace_of(own_input.output.value)
         let buyer_got =
           asset_paid_to(
             tx.outputs,
@@ -197,10 +257,18 @@ validator milestone_escrow {
             datum.asset_policy,
             datum.asset_name,
           )
-        let buyer_ok = buyer_share == 0 || buyer_got >= buyer_share
-        let seller_ok = seller_share == 0 || seller_got >= seller_share
-        let conserved = buyer_got + seller_got == locked_qty
-        signed_by_arbiter && valid_bps && buyer_ok && seller_ok && conserved
+        // Exact shares (no wallet-padding of the tracked asset).
+        let asset_ok = buyer_got == buyer_share && seller_got == seller_share
+        let ada_ok =
+          ada_collateral_conserved(
+            tx.outputs,
+            locked_lovelace,
+            datum.asset_policy,
+            datum.asset_name,
+            datum.buyer,
+            Some(datum.seller),
+          )
+        signed_by_arbiter && valid_bps && asset_ok && ada_ok
       }
     }
   }
@@ -310,7 +378,7 @@ test success_release_partial_milestone_stablecoin() {
   let d1 = make_usdm_datum(1)
   let locked_val =
     assets.merge(
-      assets.from_lovelace(2_000_000),
+      assets.from_lovelace(3_500_000),
       assets.from_asset(usdm_policy, usdm_name, 2_000_000_000),
     )
   let paid_val =
@@ -659,4 +727,66 @@ test success_dispute_exact_conservation() {
       extra_signatories: [arbiter_pkh],
     }
   milestone_escrow.spend(Some(d0), DisputeResolve { buyer_bps: 4000 }, ref, tx)
+}
+
+test fail_release_final_wallet_padding() fail {
+  let ref = mock_output_reference(0)
+  let d0 = make_ada_datum(1)
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, assets.from_lovelace(50_000_000))],
+      // Wallet padding: seller receives more than locked — must fail exact equality.
+      outputs: [pkh_output_val(seller_pkh, assets.from_lovelace(60_000_000))],
+      extra_signatories: [buyer_pkh],
+    }
+  milestone_escrow.spend(
+    Some(d0),
+    ReleaseMilestone { preimage: test_preimage },
+    ref,
+    tx,
+  )
+}
+
+test fail_partial_stablecoin_ada_siphon() fail {
+  let ref = mock_output_reference(0)
+  let d0 = make_usdm_datum(2)
+  let d1 = make_usdm_datum(1)
+  let locked_val =
+    assets.merge(
+      assets.from_lovelace(3_500_000),
+      assets.from_asset(usdm_policy, usdm_name, 2_000_000_000),
+    )
+  let paid_val =
+    assets.merge(
+      assets.from_lovelace(1_500_000),
+      assets.from_asset(usdm_policy, usdm_name, 1_000_000_000),
+    )
+  // Cont keeps USDM but underpays ADA (1 ADA siphoned).
+  let cont_val =
+    assets.merge(
+      assets.from_lovelace(1_000_000),
+      assets.from_asset(usdm_policy, usdm_name, 1_000_000_000),
+    )
+  let tx =
+    Transaction {
+      ..placeholder,
+      inputs: [script_input_val(ref, d0, locked_val)],
+      outputs: [
+        pkh_output_val(seller_pkh, paid_val),
+        Output {
+          address: address.from_script(script_hash),
+          value: cont_val,
+          datum: InlineDatum(d1),
+          reference_script: None,
+        },
+      ],
+      extra_signatories: [buyer_pkh],
+    }
+  milestone_escrow.spend(
+    Some(d0),
+    ReleaseMilestone { preimage: test_preimage },
+    ref,
+    tx,
+  )
 }

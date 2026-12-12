@@ -31,7 +31,7 @@
 
 | Component | Purpose | Script Hash (Plutus V3) | Preprod Address |
 | :--- | :--- | :--- | :--- |
-| **`milestone_escrow.spend`** | Multi-asset milestone escrow | `52ac4412c180806de14813c54984a61124f9431a01df77d1a95c6858` | `addr_test1wpf2c3qjcxqgqm0pfqfu2jvy5cgjf72rrgqa7a7349wxskq4nlm4p` |
+| **`milestone_escrow.spend`** | Multi-asset milestone escrow | `29c9fef6d1daaa4e291cf5277604f34b5fb98e6a266b14bea096b5d4` | `addr_test1wq5unlhk68d25n3frn6jwasy7d94lwvwdgnxk9975zttt4q706zm3` |
 | **`linear_vesting`** | Warranty retention | `22de5b9b3db7c2e9f7cef943d5c8a6e667193114328c9676276a8bb1` | `addr_test1wq3dukum8kmu960hemu584wg5mnxwxf3zsege9nkya4ghvg0mmkaq` |
 | **`settings`** | Governance registry | `b26b6a0eafebc4ba46aaa433d1d09bfc9c9eb44024f4a85b74ccf383` | `addr_test1wzexk6sw4l4ufwjx42jr85wsn07fe845gqj0f2zmwnx08qc9fms54` |
 | **`fee_cap`** | Treasury fee ceiling | `cf6683e8be03f636831f487c33ca448abc8ce8528a2aea433d1692d5` | *(withdrawal script)* |
@@ -40,6 +40,8 @@
 
 | Action | Network | txHash | Explorer |
 | :--- | :--- | :--- | :--- |
+**Note:** Preprod txs below were submitted against the prior script hash 52ac4412… (pre-exact-conservation hardening). On-chain unit tests cover the current 29c9fef6… rules; re-demo on preprod is optional before code freeze.
+
 | `createEscrow` (lock 2×5 ADA) | preprod | `20575c005b7992be5db24609aede7c2c710682b24113bbc6b633784ec5c87374` | [view](https://preprod.cardanoscan.io/transaction/20575c005b7992be5db24609aede7c2c710682b24113bbc6b633784ec5c87374) |
 | `releaseMilestone #1` | preprod | `ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45` | [view](https://preprod.cardanoscan.io/transaction/ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45) |
 | `releaseMilestone` final | preprod | `89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f` | [view](https://preprod.cardanoscan.io/transaction/89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f) |
@@ -55,7 +57,7 @@ cp frontend/.env.example frontend/.env   # set VITE_BLOCKFROST_API_KEY (Blockfro
 just frontend                            # http://localhost:5173
 ```
 
-**Tests:** 24 Aiken checks (19 `milestone_escrow` + 5 scaffold `giftcard`) and 10 MeshJS unit tests. Yaci DevKit E2E runs when `yaci-devkit` + `INDEXER_URL` are available; otherwise the suite skips cleanly.
+**Tests:** 26 Aiken checks (21 `milestone_escrow` + 5 scaffold `giftcard`) and 10 MeshJS unit tests. Yaci DevKit E2E runs when `yaci-devkit` + `INDEXER_URL` are available; otherwise the suite skips cleanly.
 
 **CLI (off-chain):**
 
