@@ -25,3 +25,8 @@ frontend/.env
 # OS
 .DS_Store
 Thumbs.db
+
+.env
+off-chain/.env
+off-chain/.env.demeter
+

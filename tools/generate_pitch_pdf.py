@@ -194,9 +194,9 @@ def slide6(c):
     heading(c, "05 · Live On-Chain Proof", "Cardano Preprod — real MeshJS lifecycle", H - 70)
     wrap(c, "Script address: addr_test1wq5unlhk68d25n3frn6jwasy7d94lwvwdgnxk9975zttt4q706zm3", 48, H - 125, W - 96, size=11, leading=14, color=WARN)
     rows = [
-        ("1. createEscrow", "Lock 2×5 ADA + Blake2b-256 delivery hash", "20575c005b7992be5db24609aede7c2c710682b24113bbc6b633784ec5c87374"),
-        ("2. releaseMilestone #1", "Pay 5 ADA to seller + continuing UTxO", "ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45"),
-        ("3. releaseMilestone final", "Reveal preimage, settle last 5 ADA, close", "89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f"),
+        ("1. createEscrow", "Lock 2×5 ADA + Blake2b-256 delivery hash", "1a6a7d2898ef745e31eb4085c71ae258b8feae0218ba66c93d7841a219a71871"),
+        ("2. releaseMilestone #1", "Pay 5 ADA to seller + continuing UTxO", "4993c05ab570688d64ddbed03a8016df9cf94ef1d395031e74a9a2152175a36d"),
+        ("3. releaseMilestone final", "Reveal preimage, settle last 5 ADA, close", "acf35ecfd524de6c2f34a4530deb99025a9c5da024af9275430eeb38faabd1a6"),
     ]
     y0 = 360
     for i, (a, b, tx) in enumerate(rows):

@@ -40,11 +40,9 @@
 
 | Action | Network | txHash | Explorer |
 | :--- | :--- | :--- | :--- |
-**Note:** Preprod txs below were submitted against the prior script hash 52ac4412… (pre-exact-conservation hardening). On-chain unit tests cover the current 29c9fef6… rules; re-demo on preprod is optional before code freeze.
-
-| `createEscrow` (lock 2×5 ADA) | preprod | `20575c005b7992be5db24609aede7c2c710682b24113bbc6b633784ec5c87374` | [view](https://preprod.cardanoscan.io/transaction/20575c005b7992be5db24609aede7c2c710682b24113bbc6b633784ec5c87374) |
-| `releaseMilestone #1` | preprod | `ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45` | [view](https://preprod.cardanoscan.io/transaction/ccc4f0fedb4a225334e831ec766598e9dbd6fd2a59cd8f78ed1798389409cf45) |
-| `releaseMilestone` final | preprod | `89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f` | [view](https://preprod.cardanoscan.io/transaction/89c22ee7bae4c02f1890eccfc5db058a5d1879ab51191e382521037ef510582f) |
+| `createEscrow` (lock 2×5 ADA) | preprod | `1a6a7d2898ef745e31eb4085c71ae258b8feae0218ba66c93d7841a219a71871` | [view](https://preprod.cardanoscan.io/transaction/1a6a7d2898ef745e31eb4085c71ae258b8feae0218ba66c93d7841a219a71871) |
+| `releaseMilestone #1` | preprod | `4993c05ab570688d64ddbed03a8016df9cf94ef1d395031e74a9a2152175a36d` | [view](https://preprod.cardanoscan.io/transaction/4993c05ab570688d64ddbed03a8016df9cf94ef1d395031e74a9a2152175a36d) |
+| `releaseMilestone` final | preprod | `acf35ecfd524de6c2f34a4530deb99025a9c5da024af9275430eeb38faabd1a6` | [view](https://preprod.cardanoscan.io/transaction/acf35ecfd524de6c2f34a4530deb99025a9c5da024af9275430eeb38faabd1a6) |
 
 ---
 
